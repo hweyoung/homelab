@@ -7,9 +7,11 @@ Tailscale에 연결된 상태에서만 열린다. 권한은 GitHub Team에 따�
 
 1. **GitHub 조직 초대 수락**: `homelab-platform-org` 초대 메일을 수락한다. 관리자가 팀
    (`platform-admin` 또는 `common-backend`)에 추가해야 권한이 생긴다.
-2. **Tailscale 초대 수락**: 관리자가 보낸 tailnet 초대 링크로 가입한다.
-3. **Tailscale 앱 설치와 로그인**: [다운로드](https://tailscale.com/download) 후 초대받은 계정으로 로그인한다.
-   메뉴 막대 아이콘에서 `Connected`인지 확인한다.
+2. **GitHub 2FA 설정**: 조직이 2FA를 요구한다. 2FA가 없으면 조직 멤버여도 Dex 로그인이 실패한다.
+3. **Tailscale 초대 수락**: 관리자가 보낸 tailnet 초대 링크를 브라우저에서 열고 GitHub로 로그인해 수락한다.
+   앱에서 먼저 로그인하면 본인 계정의 개인 tailnet이 새로 생기고 관리 도구에 닿지 않는다.
+4. **Tailscale 앱 설치와 연결**: [다운로드](https://tailscale.com/download) 후 같은 GitHub 계정으로 로그인하고,
+   초대받은 tailnet을 고른다. `tailscale status`에 `homelab-gateway`가 보이면 연결된 것이다.
 
 ## 접속 주소
 
@@ -48,8 +50,10 @@ redirect를 받아 준다.
 | 증상 | 원인 | 조치 |
 | --- | --- | --- |
 | 페이지가 열리지 않거나 시간 초과 | Tailscale 연결 끊김 | Tailscale 앱에서 연결 확인 |
+| `Connected`인데 `homelab-gateway`가 안 보임 | 본인 개인 tailnet에 연결됨 | 초대 링크를 수락하고 `tailscale switch`로 초대받은 tailnet 선택 |
 | Tailscale을 켰는데도 403·525 | 예전 DNS 응답이 캐시됨 | 아래 명령으로 DNS 캐시 비우기 |
 | Dex에서 로그인 거절 | GitHub Team 미소속, 조직 초대 미수락 | 관리자에게 팀 추가 요청 후 다시 로그인 |
+| Dex `Authentication failed` (Internal Server Error) | GitHub 2FA 미설정 | 2FA 설정 후 새 창에서 다시 로그인 |
 | Kargo CLI에서 `Unregistered redirect_uri` | `--port 8085` 누락 | 포트를 붙여 다시 실행 |
 
 macOS DNS 캐시 비우기:

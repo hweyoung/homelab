@@ -215,7 +215,8 @@ Dex나 GitHub Team으로 제어되지 않는다. Tailscale 정책과 bastion의 
 
 1. org를 만들고 Team `platform-admin`, `common-backend`를 만든다. 저장소는 개인 계정에 그대로 둬도 된다.
 2. org **Settings → Member privileges**에서 Base permissions를 `No permission`으로 둔다.
-3. **Settings → Authentication security**에서 2FA 필수를 켠다. 2FA가 없는 멤버는 제거될 수 있다.
+3. **Settings → Authentication security**에서 2FA 필수를 켠다. 2FA가 없는 멤버는 조직에 남지만 조직 리소스에
+   접근하지 못해 Dex 로그인이 실패한다. SMS 2FA를 쓰는 팀원이 있어 "안전한 방식만 허용"은 끈다.
 4. **Settings → Developer settings → OAuth Apps**에서 앱을 등록한다.
 
 | 항목 | 값 |
@@ -449,8 +450,15 @@ Grafana admin 비밀번호는 DB를 처음 만들 때만 반영되므로 UI에�
 | Kargo UI `OIDC: Failed to fetch` | 브라우저의 Dex discovery 요청이 CORS로 막힘 | Dex `web.allowedOrigins`에 `https://kargo.okbear.dev` 추가 |
 | `kargo login --sso`에서 Dex `Unregistered redirect_uri` | CLI가 임의 포트의 callback을 써서 등록 값과 다름 | `--port 8085`로 실행. Dex에 `http://localhost:8085/auth/callback` 등록 |
 | Dex에서 로그인 거부 | Team 미소속, 초대 미수락 | Team 소속 확인. owner도 Team에 있어야 함 |
+| Dex 로그 `github: unexpected return status: "403 Forbidden"` | 조직 2FA 요구를 충족하지 못함. 미설정이거나, "안전한 방식만 허용"인데 SMS 사용 | 아래 명령으로 대상 확인. 2FA 설정 또는 조직 설정 조정 |
 | 그룹이 비어 있음 | 개인 계정 소유 OAuth App이 접근 제한에 걸림 | org 소유 앱으로 등록 |
 | Team 변경이 반영되지 않음 | 기존 세션 유지 | 로그아웃 후 재로그인 |
+
+2FA 미설정(`2fa_disabled`)과 SMS 사용(`2fa_insecure`) 멤버는 아래로 확인한다.
+
+```bash
+for f in 2fa_disabled 2fa_insecure; do echo "$f: $(gh api "orgs/homelab-platform-org/members?filter=$f" --jq '[.[].login]|join(",")')"; done
+```
 
 역할 값은 아래로 확인한다.
 
