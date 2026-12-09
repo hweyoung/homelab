@@ -359,6 +359,9 @@ Grafonnet/Jsonnet, Grafana Operator, Terraform provider도 검토했다. 대시�
 대시보드를 반복해서 만들게 되면 코드 생성 방식을 다시 검토한다. 절차는
 [dashboards README](../../gitops/platform/monitoring/dashboards/README.md)를 따른다.
 
+대시보드별 패널·쿼리와 플랫폼별 수집 리소스는 [대시보드 지표와 수집 구성](dashboard-metrics.md),
+쿼리 문법은 [PromQL·LogQL 정리](promql.md)에 정리했다.
+
 ## 알림
 
 ### 흐름

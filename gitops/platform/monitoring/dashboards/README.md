@@ -31,6 +31,9 @@ Application `platform-grafana-dashboards`(wave -4)가 배포하고, kube-prometh
 
 ## 대시보드별 메모
 
+패널별 대상 리소스와 쿼리 전체 목록은 [대시보드 지표와 수집 구성](../../../../docs/gitops/dashboard-metrics.md)에 있다.
+패널을 바꾸면 그 문서의 표도 함께 고친다.
+
 - **인프라**: node-exporter의 `instance`(IP:9100)를 `node_uname_info`와 join해 `k8s-master`, `k8s-worker-prod`,
   `k8s-worker-dev` 이름으로 표시한다. local-path PVC가 모두 노드 루트 디스크(`/opt/local-path-provisioner`)에
   있으므로 루트 디스크 사용률과 "24시간 뒤 예상 여유 공간"이 곧 Prometheus/Loki/OpenBao/Garage/PostgreSQL의 여유다.

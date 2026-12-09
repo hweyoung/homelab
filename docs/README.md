@@ -29,6 +29,8 @@
 - [OpenBao + ESO](gitops/openbao-eso.md)
 - [플랫폼 업그레이드](gitops/platform-upgrade.md) — `platformVersions` 단계별 업그레이드
 - [Observability](gitops/observability.md) — Prometheus, Grafana, Loki, Alloy, 알림 rule, 대시보드
+- [대시보드 지표와 수집 구성](gitops/dashboard-metrics.md) — 대시보드별 쿼리, 플랫폼별 ServiceMonitor/PodMonitor
+- [PromQL·LogQL 정리](gitops/promql.md) — 대시보드 쿼리 문법과 자주 하는 실수
 - [Kargo 이미지 승격](gitops/promotion.md) — Warehouse, Stage, AppProject, credential, 구성 결정
 
 ### 컴포넌트 README
