@@ -1,0 +1,101 @@
+# CNPG 백업: base backup·WAL -> Garage backup-postgres-dev (3일). bastion이 매일 가져가 restic으로 보관한다.
+# nameSuffix(-dev)는 metadata.name만 바꾸고 spec 안 참조는 바꾸지 않는다 -> 참조 이름에 -dev를 직접 붙인다.
+# Garage key는 OpenBao platform/backup/postgres-dev 에서 읽는다. 문서: docs/ansible/bastion-backup.md
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: eso-cnpg-backup
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+automountServiceAccountToken: false
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: openbao-cnpg-backup
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  provider:
+    vault:
+      server: http://platform-openbao.openbao:8200
+      path: secret
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: postgres-backup-dev
+          serviceAccountRef:
+            name: eso-cnpg-backup-dev
+            audiences:
+              - openbao
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: cnpg-backup-garage
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: openbao-cnpg-backup-dev
+    kind: SecretStore
+  target:
+    name: cnpg-backup-garage-dev
+    creationPolicy: Owner
+    template:
+      data:
+        ACCESS_KEY_ID: "{{ .accessKeyId }}"
+        ACCESS_SECRET_KEY: "{{ .secretAccessKey }}"
+        # Garage는 s3_region(garage)과 다른 region 서명을 거부한다.
+        REGION: garage
+  data:
+    - secretKey: accessKeyId
+      remoteRef:
+        key: platform/backup/postgres-dev
+        property: access-key-id
+    - secretKey: secretAccessKey
+      remoteRef:
+        key: platform/backup/postgres-dev
+        property: secret-access-key
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: garage-backup
+spec:
+  # 복구 가능 기간. 이보다 오래된 base backup·WAL은 다음 백업이 끝난 뒤 지운다.
+  retentionPolicy: "3d"
+  configuration:
+    # 실제 경로: s3://backup-postgres-dev/postgres-dev/{base,wals}/...
+    destinationPath: s3://backup-postgres-dev/
+    endpointURL: http://garage.garage.svc:3900
+    s3Credentials:
+      accessKeyId:
+        name: cnpg-backup-garage-dev
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: cnpg-backup-garage-dev
+        key: ACCESS_SECRET_KEY
+      region:
+        name: cnpg-backup-garage-dev
+        key: REGION
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+---
+# CNPG schedule은 초 포함 6자리, operator 시간대(UTC) 기준 -> "0 10 17 * * *" = 매일 02:10 KST
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: postgres-daily
+spec:
+  schedule: "0 10 17 * * *"
+  backupOwnerReference: self
+  cluster:
+    name: postgres-dev
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

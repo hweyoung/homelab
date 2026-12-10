@@ -321,6 +321,19 @@ applications:
     valuesPath: gitops/platform/cloudnative-pg/values.yaml
     syncPolicyRef: cnpg-manual
 
+  # --- Barman Cloud Plugin (CNPG 백업 -> Garage, ObjectStore CRD) ---
+  - name: plugin-barman-cloud
+    group: platform
+    project: platform
+    type: helm
+    namespace: cnpg-system
+    wave: -13
+    chart: plugin-barman-cloud
+    chartRepo: https://cloudnative-pg.github.io/charts
+    chartVersion: "0.9.0"
+    valuesPath: gitops/platform/cloudnative-pg/plugin-barman-cloud-values.yaml
+    syncPolicyRef: platform-existing-namespace
+
   # -----------------------
   # --- Secret Operator ---
   # -----------------------
@@ -345,6 +358,16 @@ applications:
     namespace: openbao
     wave: -12
     path: gitops/platform/openbao/exposure
+    syncPolicyRef: platform
+
+  # --- OpenBao Raft snapshot -> Garage backup-openbao (CronJob) ---
+  - name: openbao-backup
+    group: platform
+    project: platform
+    type: kustomize
+    namespace: openbao
+    wave: -11
+    path: gitops/platform/openbao/backup
     syncPolicyRef: platform
 
   # --- External Secrets Operator (CRDs + controllers) ---

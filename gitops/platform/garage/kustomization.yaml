@@ -10,6 +10,7 @@ resources:
   - proxy-service.yaml
   - proxy-deployment.yaml
   - servicemonitor.yaml
+  - s3-tailnet-service.yaml
 
 configMapGenerator:
   - name: garage-web-proxy

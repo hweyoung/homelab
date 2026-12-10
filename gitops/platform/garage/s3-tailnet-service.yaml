@@ -1,0 +1,24 @@
+# infra-bastion 일일 백업 전용 S3 진입점. Tailscale Operator가 tailnet 기기(garage-s3)로 노출한다.
+# 3900(S3)만 둔다: 기존 garage Service의 3902(web)·3903(admin, /metrics 무인증)은 노출하지 않는다.
+# 접근 제한은 tailnet 정책이 한다: infra-bastion -> tag:garage-s3 tcp:3900만 허용.
+# bucket 권한은 Garage key(backup-bastion, 읽기 전용)가 따로 제한한다.
+# 문서: docs/ansible/bastion-backup-manual.md 4단계
+apiVersion: v1
+kind: Service
+metadata:
+  name: garage-s3-tailnet
+  annotations:
+    tailscale.com/hostname: garage-s3
+    # tailnet 정책 tagOwners에 tag:garage-s3 (owner tag:k8s-operator)가 있어야 프록시 기기가 생긴다.
+    tailscale.com/tags: tag:garage-s3
+spec:
+  type: LoadBalancer
+  loadBalancerClass: tailscale
+  ports:
+    - name: s3
+      port: 3900
+      targetPort: s3
+  selector:
+    app.kubernetes.io/name: garage
+    app.kubernetes.io/instance: platform-garage
+    app.kubernetes.io/component: server
