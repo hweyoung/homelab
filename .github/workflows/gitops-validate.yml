@@ -5,6 +5,7 @@ name: GitOps Validate
 #   - 미암호화(*.sops.yaml) Secret
 #   - 평문 Secret / placeholder 잔존
 #   - 금지 파일(kubeconfig, private key, .env 등)
+#   - 대시보드 JSON과 쿼리 목록 문서 불일치
 # 경로는 하드코딩하지 않고 자동 탐색하므로 디렉토리 구조 변경과 무관하게 동작한다.
 
 on:
@@ -13,6 +14,8 @@ on:
       - "gitops/**"
       - ".sops.yaml"
       - ".github/workflows/gitops-validate.yml"
+      - ".github/scripts/**"
+      - "docs/gitops/dashboard-queries.md"
   workflow_dispatch:
 
 permissions:
@@ -27,6 +30,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # PR merge commit의 첫 부모(base)와 비교해 바뀐 파일을 찾는다.
+          fetch-depth: 2
 
       - name: Setup Helm
         uses: azure/setup-helm@v4
@@ -198,3 +204,17 @@ jobs:
             exit 1
           fi
           echo "✅ 금지 파일 없음"
+
+      # 7. 대시보드 문서 동기화 — 쿼리 목록은 JSON에서 생성하므로 다르면 실패,
+      #    사람이 쓰는 요약 문서는 함께 고치지 않았을 때 경고만 남긴다.
+      - name: Dashboard docs check
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/dashboard-queries.py --check
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            changed=$(git diff --name-only HEAD^1 HEAD)
+            if echo "$changed" | grep -q '^gitops/platform/monitoring/dashboards/json/' \
+              && ! echo "$changed" | grep -qx 'docs/gitops/dashboard-metrics.md'; then
+              echo "::warning file=docs/gitops/dashboard-metrics.md::대시보드 JSON이 바뀌었다. 요약 표에 반영할 내용이 있는지 확인한다."
+            fi
+          fi

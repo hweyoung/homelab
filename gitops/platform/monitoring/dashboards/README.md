@@ -79,7 +79,10 @@ kube-prometheus-stack의 sidecar provider는 `allowUiUpdates: false`다. Git에�
 3. 최상위 `id`, `version`, `iteration`은 지운다. export마다 값이 바뀌어 diff만 키운다.
 4. `json/<폴더>/` 아래 같은 파일을 덮어쓴다. 새 대시보드는 uid를 정하고 `kustomization.yaml`의
    해당 ConfigMap `files`에 추가한다.
-5. commit하면 sync 후 sidecar가 30초 안에 다시 로딩한다. `Sandbox`에 만든 원본은 지운다.
+5. `python3 .github/scripts/dashboard-queries.py`로 [쿼리 목록](../../../../docs/gitops/dashboard-queries.md)을
+   다시 만들고, 패널 대상이나 범위가 바뀌었으면 [요약 문서](../../../../docs/gitops/dashboard-metrics.md)도 고친다.
+   쿼리 목록이 JSON과 다르면 GitOps Validate가 실패한다.
+6. commit하면 sync 후 sidecar가 30초 안에 다시 로딩한다. `Sandbox`에 만든 원본은 지운다.
 
 대시보드 uid는 Data link와 alert annotation이 참조하므로 한 번 정하면 바꾸지 않는다. Grafana chart
 버전을 올리면 export 결과의 `schemaVersion`이 바뀔 수 있으므로, 버전 업그레이드와 대시보드 수정은

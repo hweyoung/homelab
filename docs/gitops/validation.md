@@ -16,6 +16,7 @@ Secret 유출을 막는 것이 목적이다. 경로는 하드코딩하지 않고
 | Plaintext secret scan | `kind: Secret` 매니페스트, 값이 붙은 민감 키 | 평문 Secret 커밋 |
 | Placeholder residue check | `CHANGE_ME`, `REPLACE_ME` 등 | placeholder 그대로 배포 |
 | Forbidden files check | kubeconfig, private key, `.env` 등 | 자격 증명 파일 커밋 |
+| Dashboard docs check | `docs/gitops/dashboard-queries.md`가 대시보드 JSON에서 다시 만든 결과와 같은지. JSON만 바뀌고 `dashboard-metrics.md`가 그대로면 경고 | 대시보드와 문서의 쿼리 불일치 |
 
 같은 ref에 새 push가 오면 이전 실행은 `concurrency`로 취소된다.
 
@@ -63,6 +64,13 @@ CI와 같은 검사를 로컬에서 돌릴 때:
 ```bash
 helm template root-app gitops/clusters/homelab/root-app
 kustomize build gitops/platform/gateway
+```
+
+대시보드 JSON을 바꿨으면 쿼리 목록 문서를 다시 만든다.
+
+```bash
+python3 .github/scripts/dashboard-queries.py          # 갱신
+python3 .github/scripts/dashboard-queries.py --check  # CI와 같은 검사
 ```
 
 KSOPS 경로는 age key와 plugin이 있으면 그대로 build할 수 있다.
