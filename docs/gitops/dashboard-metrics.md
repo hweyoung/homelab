@@ -2,7 +2,10 @@
 
 Grafana 대시보드마다 어떤 namespace와 리소스를 어떤 쿼리로 보는지, 그 지표를 Prometheus가 어디서
 수집하는지 정리한다. 대시보드 원본은 `gitops/platform/monitoring/dashboards/json/`이고, 이 문서는
-그 JSON을 기준으로 작성했다. 패널을 고치면 이 문서의 해당 표도 같이 고친다. 쿼리 문법은
+그 JSON을 기준으로 작성했다. 쿼리 원문 전체는 JSON에서 자동 생성하는
+[대시보드 쿼리 목록](dashboard-queries.md)에 있고, 이 문서는 대상과 범위를 요약한다. 패널을 고치면
+`python3 .github/scripts/dashboard-queries.py`로 쿼리 목록을 다시 만들고 이 문서의 해당 표도 같이 고친다.
+CI가 쿼리 목록이 최신인지 검사하고, 이 문서를 고치지 않으면 경고를 남긴다. 쿼리 문법은
 [PromQL·LogQL 정리](promql.md), 전체 구성과 결정 배경은 [Observability](observability.md)를 참고한다.
 
 ## 공통 사항
@@ -30,7 +33,7 @@ Grafana 대시보드마다 어떤 namespace와 리소스를 어떤 쿼리로 보
 | 10 Common Backend | api-common-prod (`common-backend-api-common-prod`) | `10-common-backend/api-common-prod.json` | `api-common-prod` 고정 | `pod`, `service`, `search` |
 
 표의 쿼리는 핵심만 줄여 적었다. `[…]`는 `$__rate_interval` 또는 패널에 적힌 고정 구간이고, 수집되지
-않을 때 0을 돌려주는 `or vector(0)`는 생략했다. 전체 식은 JSON의 `targets[].expr`를 본다.
+않을 때 0을 돌려주는 `or vector(0)`는 생략했다. 전체 식은 [대시보드 쿼리 목록](dashboard-queries.md)을 본다.
 
 ## 1. Homelab Overview
 
