@@ -29,7 +29,7 @@ root-app (App-of-Apps)
 | --- | --- | --- | --- |
 | `argocd-system` | argocd | ❌ 차단 | ✅ 전체 |
 | `platform` | default, cert-manager, traefik, cloudflare-system, cnpg-system, local-path-storage, monitoring, external-secrets, openbao, garage, kargo 등 | ✅ 전체 | ✅ 전체 |
-| `databases` | postgres-dev, postgres-prod, infisical | Namespace만 | ✅ 전체 |
+| `databases` | postgres-dev, postgres-prod | Namespace만 | ✅ 전체 |
 | `apps-dev` | `api-*-dev` | ❌ 차단 | SA, SecretStore, ExternalSecret, Deployment, Service, ConfigMap, Secret, LimitRange, ResourceQuota, NetworkPolicy, HTTPRoute |
 | `apps-prod` | `api-*-prod` | ❌ 차단 | SA, SecretStore, ExternalSecret, Deployment, Service, ConfigMap, HTTPRoute |
 | `kargo-pipelines` | `kargo-api-*` | Kargo `Project`만 | Kargo ProjectConfig, Warehouse, Stage, PromotionTask, SA, SecretStore, ExternalSecret, Role, RoleBinding |

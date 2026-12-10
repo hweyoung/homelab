@@ -40,7 +40,6 @@ Secret 이름을 양쪽이 동시에 소유하지 않도록 명시적으로 owne
 | cert-manager | `platform/cert-manager-config/cloudflare-api-token.sops.yaml` | DNS-01 issuer |
 | Cloudflare Tunnel | `platform/cloudflared/cloudflare-tunnel-token.sops.yaml` | cloudflared |
 | PostgreSQL | `databases/postgres/overlays/{dev,prod}/*.sops.yaml` | CNPG bootstrap/role |
-| Infisical 준비 | `platform/infisical/bootstrap/*.sops.yaml` 등 | 현재 root-app에서 비활성 |
 
 KSOPS generator(`*-secret-generator.yaml`)에는 credential을 넣지 않고 `files:`에서 암호화
 payload만 참조한다. generator 파일에 `.sops.yaml` suffix를 붙이면 CI의 “모든 `*.sops.yaml`
