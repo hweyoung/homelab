@@ -77,10 +77,13 @@ resource "proxmox_vm_qemu" "node" {
   sshkeys    = var.ssh_public_key
 
   # cloud-init / clone metadata can drift on re-reads; ignore to avoid noise.
+  # disk: provider가 디스크를 순서 있는 목록으로 비교해 ide2·scsi0 순서만 달라도 4대 모두 변경으로
+  # 잡고, UI로 붙인 bastion scsi1도 state에 읽어 오지 않는다. 기존 VM 디스크는 Terraform이 건드리지
+  # 않게 하고(크기 변경은 Proxmox UI Resize), 위 disk 블록은 새로 만드는 VM에만 쓴다.
   lifecycle {
     ignore_changes = [
       network,
-      # disk,
+      disk,
     ]
   }
 }
