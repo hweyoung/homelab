@@ -1,0 +1,13 @@
+# Barman Cloud Plugin. CNPG Cluster의 base backup·WAL을 S3 호환 저장소(Garage)에 쓴다.
+# operator와 같은 namespace(cnpg-system)에 있어야 하고, cert-manager가 plugin용 인증서를 만든다.
+# 문서: docs/ansible/bastion-backup.md
+
+# operator와 같은 prod 워커에 둔다.
+nodeSelector:
+  homelab.okbear.dev/environment: prod
+
+tolerations:
+  - key: homelab.okbear.dev/environment
+    operator: Equal
+    value: prod
+    effect: NoSchedule
