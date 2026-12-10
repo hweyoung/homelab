@@ -72,7 +72,7 @@ flowchart LR
     CP --> P4["apps-prod"]
     CP --> P5["kargo-pipelines"]
     P1 -->|"cluster-scoped 허용"| PLATFORM["CRD / operator"]
-    P2 -->|"postgres-*, infisical"| DB["database"]
+    P2 -->|"postgres-*"| DB["database"]
     P3 -->|"api-*-dev"| DEV["dev workload"]
     P4 -->|"api-*-prod"| PROD["prod workload"]
     P5 -->|"kargo-api-*"| PIPE["Kargo pipeline"]
@@ -82,7 +82,7 @@ flowchart LR
 - `argocd-control-plane`은 아직 없는 project가 자신을 생성하는 self-reference를 피하려고
   `default` project를 쓰는 bootstrap 예외다.
 - `platform`은 CRD, ClusterRole, Namespace 등 cluster-scoped 리소스를 허용한다.
-- `databases`는 destination을 postgres-dev/prod와 infisical로 한정한다.
+- `databases`는 destination을 postgres-dev/prod로 한정한다.
 - `apps-dev`와 `apps-prod`는 namespace 패턴과 허용 kind가 분리되며 prod가 더 좁다.
 - `kargo-pipelines`는 앱별 Kargo 파이프라인용이다. cluster-scoped인 Kargo `Project`만 허용하고
   namespace 리소스는 Kargo 리소스와 credential용 SA, SecretStore, ExternalSecret으로 제한한다.

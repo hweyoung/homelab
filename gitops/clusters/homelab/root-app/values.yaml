@@ -13,7 +13,6 @@ global:
 # ====================================
 hosts:
   argocd: argocd.okbear.dev
-  infisical: infisical.okbear.dev
   openbao: openbao.okbear.dev
   garageImages: images.okbear.dev
   garageUi: garage.okbear.dev
@@ -495,51 +494,6 @@ applications:
     wave: -4
     path: gitops/platform/monitoring/dashboards
     syncPolicyRef: platform-existing-namespace
-
-
-
-  # # --- Infisical 전용 PostgreSQL (CNPG) ---
-  # - name: infisical-postgres
-  #   group: databases
-  #   project: databases
-  #   type: kustomize
-  #   namespace: infisical
-  #   wave: -13
-  #   path: gitops/databases/postgres/overlays/infisical
-  #   syncPolicyRef: cnpg-manual
-
-  # # --- Infisical bootstrap Secret (KSOPS) ---
-  # - name: infisical-bootstrap
-  #   group: platform
-  #   project: platform
-  #   type: kustomize
-  #   namespace: infisical
-  #   wave: -12
-  #   path: gitops/platform/infisical/bootstrap
-  #   syncPolicyRef: platform
-
-  # # --- Infisical server + bundled Redis (PostgreSQL은 전용 CNPG 사용) ---
-  # - name: infisical
-  #   group: platform
-  #   project: platform
-  #   type: helm
-  #   namespace: infisical
-  #   wave: -11
-  #   chart: infisical-standalone
-  #   chartRepo: https://dl.cloudsmith.io/public/infisical/helm-charts/helm/charts/
-  #   chartVersion: "1.10.0"
-  #   valuesPath: gitops/platform/infisical/values.yaml
-  #   syncPolicyRef: cnpg-manual
-
-  # # --- Infisical HTTPRoute (Gateway API) ---
-  # - name: infisical-route
-  #   group: platform
-  #   project: platform
-  #   type: kustomize
-  #   namespace: infisical
-  #   wave: -9
-  #   path: gitops/platform/infisical/exposure
-  #   syncPolicyRef: platform
 
   # --- ArgoCD Server ---
   - name: argocd-server
