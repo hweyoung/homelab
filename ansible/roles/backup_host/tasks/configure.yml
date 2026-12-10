@@ -1,0 +1,108 @@
+---
+- name: 설정·상태·캐시 디렉터리
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - "{{ backup_config_dir }}"
+    - "{{ backup_state_dir }}"
+    - "{{ backup_cache_dir }}"
+
+- name: 실행 환경 파일
+  ansible.builtin.template:
+    src: backup.env.j2
+    dest: "{{ backup_config_dir }}/backup.env"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: restic 저장소 비밀번호
+  ansible.builtin.copy:
+    content: "{{ backup_restic_password }}\n"
+    dest: "{{ backup_config_dir }}/restic-password"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: rclone 설정 (Garage 읽기 전용 key)
+  ansible.builtin.template:
+    src: rclone.conf.j2
+    dest: "{{ backup_config_dir }}/rclone.conf"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Discord 알림 설정 (webhook이 있을 때)
+  ansible.builtin.template:
+    src: discord-curl.conf.j2
+    dest: "{{ backup_config_dir }}/discord-curl.conf"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  when: backup_discord_webhook_url | default('') | length > 0
+
+- name: Discord 알림 설정 제거 (webhook이 없을 때)
+  ansible.builtin.file:
+    path: "{{ backup_config_dir }}/discord-curl.conf"
+    state: absent
+  when: backup_discord_webhook_url | default('') | length == 0
+
+- name: 백업·알림 스크립트
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "/usr/local/sbin/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0750"
+  loop:
+    - { src: homelab-backup.sh.j2, dest: homelab-backup }
+    - { src: homelab-backup-notify.sh.j2, dest: homelab-backup-notify }
+
+- name: restic 저장소 존재 여부
+  ansible.builtin.stat:
+    path: "{{ backup_mount_path }}/restic/config"
+  register: backup_restic_config
+
+- name: restic 저장소 초기화 (처음 1회)
+  ansible.builtin.command:
+    argv: [restic, init]
+  environment: &restic_env
+    RESTIC_REPOSITORY: "{{ backup_mount_path }}/restic"
+    RESTIC_PASSWORD_FILE: "{{ backup_config_dir }}/restic-password"
+    RESTIC_CACHE_DIR: "{{ backup_cache_dir }}"
+  when: not backup_restic_config.stat.exists
+
+# 기존 저장소와 비밀번호가 맞는지 확인한다. 틀리면 여기서 멈춘다.
+- name: restic 저장소 열기 확인
+  ansible.builtin.command:
+    argv: [restic, cat, config]
+  environment: *restic_env
+  changed_when: false
+
+- name: systemd unit
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - homelab-backup.service
+    - homelab-backup.timer
+    - homelab-backup-notify@.service
+  notify: backup_host systemd reload
+
+- name: systemd 변경 즉시 반영
+  ansible.builtin.meta: flush_handlers
+
+- name: 일일 백업 timer 활성화
+  ansible.builtin.systemd:
+    name: homelab-backup.timer
+    state: started
+    enabled: true

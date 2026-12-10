@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+# homelab-backup 알림. webhook이 없으면 journal에만 남긴다.
+# 사용: homelab-backup-notify failure <unit> | homelab-backup-notify usage <percent>
+# 메시지에는 고정 문구와 숫자, unit 이름만 넣는다 (로그 원문을 보내지 않는다).
+{% raw %}
+set -Eeuo pipefail
+
+CONF="/etc/homelab-backup/discord-curl.conf"
+HOST="$(hostname -s)"
+KIND="${1:-}"
+VALUE="${2:-}"
+
+case "${KIND}" in
+  failure)
+    UNIT="$(printf '%s' "${VALUE}" | tr -cd 'A-Za-z0-9@._-')"
+    MESSAGE=":x: ${HOST} 백업 실패 (${UNIT}). journalctl -u homelab-backup.service 확인"
+    ;;
+  usage)
+    PERCENT="$(printf '%s' "${VALUE}" | tr -cd '0-9')"
+    MESSAGE=":warning: ${HOST} /backup 사용률 ${PERCENT}%"
+    ;;
+  *)
+    echo "사용법: $0 failure <unit> | usage <percent>" >&2
+    exit 64
+    ;;
+esac
+
+echo "${MESSAGE}"
+
+if [ ! -f "${CONF}" ]; then
+  echo "Discord webhook이 설정되지 않아 알림을 보내지 않습니다."
+  exit 0
+fi
+
+curl -fsS --max-time 15 -K "${CONF}" \
+  -H 'Content-Type: application/json' \
+  -d "{\"content\": \"${MESSAGE}\"}" >/dev/null
+{% endraw %}

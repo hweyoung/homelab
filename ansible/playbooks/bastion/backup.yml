@@ -1,0 +1,31 @@
+---
+# bootstrap.yml에 넣지 않는다. bastion이 tailnet에 있고 Argo CD가 garage-s3-tailnet Service를 만든 뒤에 실행한다.
+# 실행: make backup  (문서: docs/ansible/bastion-backup.md)
+- name: Bastion 일일 백업 구성 (Garage -> restic)
+  hosts: bastion
+  become: true
+  tags: [ bastion, backup ]
+  tasks:
+    - name: 백업 설정값 확인
+      ansible.builtin.import_role:
+        name: backup_host
+        tasks_from: validate
+      tags: [backup, validate]
+
+    - name: 백업 도구 설치
+      ansible.builtin.import_role:
+        name: backup_host
+        tasks_from: install
+      tags: [backup, install]
+
+    - name: 백업 저장소 마운트
+      ansible.builtin.import_role:
+        name: backup_host
+        tasks_from: storage
+      tags: [backup, storage]
+
+    - name: 백업 스크립트·timer 구성
+      ansible.builtin.import_role:
+        name: backup_host
+        tasks_from: configure
+      tags: [backup, configure]

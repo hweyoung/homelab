@@ -1,0 +1,4 @@
+---
+- name: backup_host systemd reload
+  ansible.builtin.systemd:
+    daemon_reload: true

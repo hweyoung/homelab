@@ -197,6 +197,8 @@ make ssh-check
 - [Kubernetes 업그레이드](kubernetes-upgrade.md)
 - [Helm CLI 업그레이드](helm-upgrade.md)
 - [ArgoCD 업그레이드](argocd-upgrade.md)
+- [Bastion 일일 백업](bastion-backup.md)
+- [백업 수동 실습 (명령어 -> Ansible)](bastion-backup-manual.md)
 - [문제 해결](troubleshooting.md)
 - [스크립트 책임](../../ansible/scripts/README.md)
 - [Secret 관리](../gitops/secrets.md)

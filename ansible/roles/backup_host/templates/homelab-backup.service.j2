@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Homelab daily backup (Garage -> restic)
+Wants=network-online.target
+# Garage S3는 tailnet 기기(garage-s3)로만 닿는다.
+After=network-online.target tailscaled.service
+RequiresMountsFor={{ backup_mount_path }}
+OnFailure=homelab-backup-notify@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/homelab-backup
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3h

@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+# Garage bucket을 /backup/mirror로 가져오고 restic으로 보관한다 (D009).
+# 클러스터는 이 호스트에 쓸 수 없다. 이 스크립트가 읽기 전용 key로 가져가기만 한다.
+# 실행: systemctl start homelab-backup.service (직접 실행하지 않는다)
+{% raw %}
+set -Eeuo pipefail
+umask 077
+
+# shellcheck disable=SC1091
+set -a
+. /etc/homelab-backup/backup.env
+set +a
+export RESTIC_REPOSITORY RESTIC_PASSWORD_FILE RESTIC_CACHE_DIR RCLONE_CONFIG
+
+log() {
+  printf '%s\n' "$*"
+}
+
+# /backup이 마운트되지 않았으면 루트 디스크에 쓰게 되므로 멈춘다.
+if ! mountpoint -q "${BACKUP_MOUNT_PATH}"; then
+  log "ERROR: ${BACKUP_MOUNT_PATH}가 마운트되어 있지 않습니다."
+  exit 1
+fi
+
+exec 9>"${BACKUP_STATE_DIR}/lock"
+if ! flock -n 9; then
+  log "ERROR: 이전 백업이 아직 실행 중입니다."
+  exit 1
+fi
+
+# Garage에 닿는지 먼저 확인한다 (tailnet 연결, 정책, key).
+if ! rclone lsd garage: >/dev/null; then
+  log "ERROR: Garage에 연결할 수 없습니다. tailscale status, tailnet 정책을 확인하세요."
+  exit 1
+fi
+
+# bucket 하나: 오늘 상태 사본 -> restic snapshot -> bucket별 보관 기간 정리
+backup_bucket() {
+  local bucket="$1"
+  local keep="$2"
+  local mirror="${BACKUP_MOUNT_PATH}/mirror/${bucket}"
+
+  mkdir -p "${mirror}" || return 1
+
+  log "[${bucket}] rclone sync"
+  rclone sync "garage:${bucket}" "${mirror}" --fast-list --stats-one-line --stats 0 || return 1
+
+  log "[${bucket}] restic backup"
+  restic backup --quiet --host "${RESTIC_HOST}" --tag "${bucket}" "${mirror}" || return 1
+
+  log "[${bucket}] restic forget (keep-daily ${keep})"
+  restic forget --quiet --host "${RESTIC_HOST}" --tag "${bucket}" --keep-daily "${keep}" || return 1
+}
+
+failed=0
+for entry in ${BACKUP_BUCKETS}; do
+  bucket="${entry%%:*}"
+  keep="${entry##*:}"
+  if ! backup_bucket "${bucket}" "${keep}"; then
+    log "ERROR: [${bucket}] 백업 실패"
+    failed=$((failed + 1))
+  fi
+done
+
+# 정리는 bucket을 모두 처리한 뒤 한 번만 한다.
+log "restic prune"
+restic prune --quiet
+
+if [ "$(date +%u)" = "${BACKUP_CHECK_WEEKDAY}" ]; then
+  log "restic check (read-data-subset ${BACKUP_CHECK_SUBSET})"
+  restic check --read-data-subset="${BACKUP_CHECK_SUBSET}"
+fi
+
+usage="$(df --output=pcent "${BACKUP_MOUNT_PATH}" | tail -n 1 | tr -dc '0-9')"
+log "${BACKUP_MOUNT_PATH} 사용률 ${usage}%"
+if [ "${usage}" -ge "${BACKUP_USAGE_ALERT_PERCENT}" ]; then
+  /usr/local/sbin/homelab-backup-notify usage "${usage}"
+fi
+
+if [ "${failed}" -gt 0 ]; then
+  log "ERROR: 실패한 bucket ${failed}개"
+  exit 1
+fi
+
+date +%s >"${BACKUP_STATE_DIR}/last-success"
+log "완료"
+{% endraw %}
