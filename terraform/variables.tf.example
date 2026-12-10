@@ -126,3 +126,13 @@ variable "vms" {
     }
   }
 }
+
+# 백업 전용 두 번째 디스크 (scsi1). VM 이름 -> 크기. 없는 VM에는 붙이지 않는다.
+# infra-bastion: /backup (docs/ansible/bastion-backup.md)
+variable "backup_disks" {
+  description = "Extra backup disk (scsi1) size per VM"
+  type        = map(string)
+  default = {
+    "infra-bastion" = "50G"
+  }
+}

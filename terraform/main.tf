@@ -48,6 +48,20 @@ resource "proxmox_vm_qemu" "node" {
     size    = each.value.disk
   }
 
+  # bastion 백업 전용 디스크 (/backup). var.backup_disks에 있는 VM에만 붙인다.
+  # Proxmox vzdump 대상에서 빼고(backup=false), thin pool 공간을 돌려받도록 discard를 켠다.
+  dynamic "disk" {
+    for_each = contains(keys(var.backup_disks), each.key) ? [var.backup_disks[each.key]] : []
+    content {
+      slot    = "scsi1"
+      type    = "disk"
+      storage = var.storage
+      size    = disk.value
+      discard = true
+      backup  = false
+    }
+  }
+
   disk {
     slot    = "ide2"
     type    = "cloudinit"
