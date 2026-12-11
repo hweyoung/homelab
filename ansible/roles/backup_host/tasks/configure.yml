@@ -96,6 +96,7 @@
     - homelab-backup.service
     - homelab-backup.timer
     - homelab-backup-notify@.service
+  register: backup_units
   notify: backup_host systemd reload
 
 - name: systemd 변경 즉시 반영
@@ -106,3 +107,5 @@
     name: homelab-backup.timer
     state: started
     enabled: true
+  # 처음 --check 실행에서는 unit 파일이 아직 없어 systemd가 timer를 찾지 못한다
+  when: not (ansible_check_mode and backup_units is changed)
