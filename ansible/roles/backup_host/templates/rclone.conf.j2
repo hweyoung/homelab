@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+# Garage 읽기 전용 key. endpoint는 tailnet 기기 garage-s3 (garage-s3-tailnet Service)다.
+[garage]
+type = s3
+provider = Other
+env_auth = false
+access_key_id = {{ backup_garage_access_key_id }}
+secret_access_key = {{ backup_garage_secret_access_key }}
+region = {{ backup_garage_region }}
+endpoint = {{ backup_garage_endpoint }}
+force_path_style = true
+no_check_bucket = true

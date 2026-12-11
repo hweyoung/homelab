@@ -68,3 +68,38 @@ argocd_repo_secret_name: "argocd-repo-homelab"
 
 # GitOps root Application 경로
 gitops_root_app_path: "{{ gitops_root }}/bootstrap/root.yaml"
+
+# Bastion 일일 백업 (playbooks/bastion/backup.yml, docs/ansible/bastion-backup.md)
+# Garage bucket을 infra-bastion으로 가져와 restic으로 보관한다. 클러스터는 /backup에 쓸 수 없다.
+# 저장소: device = 전용 디스크 (backup_device에 /dev/disk/by-id/... 지정, 현재 구성)
+#         loop = bastion 루트 디스크 안 이미지 파일 (전용 디스크가 없을 때 임시)
+# 전용 디스크: Proxmox scsi1 50G (Terraform backup_disks), xfs 라벨 hl-backup.
+# 이미 xfs가 있으면 다시 포맷하지 않는다 (수동 실습에서 만든 /backup을 그대로 쓴다).
+backup_storage_mode: "device"
+backup_loop_image_path: "/var/lib/homelab-backup-image/backup.img"
+backup_loop_image_size: "10G"
+# 이미지를 만든 뒤에도 루트 파일시스템에 남겨 둘 최소 여유 공간
+backup_loop_min_free_after: "5G"
+backup_device: "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1"
+backup_mount_path: "/backup"
+backup_config_dir: "/etc/homelab-backup"
+backup_state_dir: "/var/lib/homelab-backup"
+backup_cache_dir: "/var/cache/homelab-backup"
+# 가져올 Garage bucket. keep_daily가 없으면 backup_keep_daily를 쓴다.
+# bastion key(backup-bastion)에 --read가 있어야 한다. backup-postgres-prod는 prod 백업을 적용할 때 추가한다.
+backup_buckets:
+  - name: backup-postgres-dev
+    keep_daily: 3
+  - name: backup-openbao
+  - name: common-prod
+  - name: common-dev
+backup_keep_daily: 7
+backup_usage_alert_percent: 80
+# restic check --read-data-subset을 돌리는 요일 (date +%u, 7 = 일요일)
+backup_check_weekday: 7
+backup_check_subset: "10%"
+backup_schedule: "*-*-* 03:30:00"
+# Garage S3: Tailscale Operator가 노출한 tailnet 기기 garage-s3 (gitops/platform/garage/s3-tailnet-service.yaml).
+# MagicDNS를 쓰지 않으면 tailnet IP(100.x)나 전체 이름(garage-s3.<tailnet>.ts.net)으로 바꾼다.
+backup_garage_endpoint: "http://garage-s3:3900"
+backup_garage_region: "garage"

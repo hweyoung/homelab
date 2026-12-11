@@ -1,0 +1,64 @@
+---
+- name: loop 이미지 디렉터리
+  ansible.builtin.file:
+    path: "{{ backup_loop_image_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  when: backup_storage_mode == 'loop'
+
+# 이미지 크기를 넘게 쓸 수 없으므로 백업이 늘어도 bastion 루트 디스크는 차지 않는다.
+- name: loop 이미지 생성 (없을 때만)
+  ansible.builtin.command:
+    argv: [fallocate, -l, "{{ backup_loop_image_size }}", "{{ backup_loop_image_path }}"]
+    creates: "{{ backup_loop_image_path }}"
+  when: backup_storage_mode == 'loop'
+
+- name: loop 이미지 권한
+  ansible.builtin.file:
+    path: "{{ backup_loop_image_path }}"
+    owner: root
+    group: root
+    mode: "0600"
+  when: backup_storage_mode == 'loop'
+
+- name: 백업 파일시스템 대상
+  ansible.builtin.set_fact:
+    backup_fs_source: "{{ backup_loop_image_path if backup_storage_mode == 'loop' else backup_device }}"
+    backup_mount_opts: "{{ 'loop,nofail,noatime' if backup_storage_mode == 'loop' else 'nofail,noatime' }}"
+
+# 이미 파일시스템이 있으면 다시 포맷하지 않는다 (force: false).
+- name: xfs 파일시스템 생성 (비어 있을 때만)
+  community.general.filesystem:
+    dev: "{{ backup_fs_source }}"
+    fstype: xfs
+    opts: "-L hl-backup"  # xfs 라벨은 12자 이하
+    force: false
+
+- name: 마운트 지점
+  ansible.builtin.file:
+    path: "{{ backup_mount_path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: 백업 파일시스템 마운트 (fstab 등록)
+  ansible.posix.mount:
+    path: "{{ backup_mount_path }}"
+    src: "{{ backup_fs_source }}"
+    fstype: xfs
+    opts: "{{ backup_mount_opts }}"
+    state: mounted
+
+- name: 마운트 후 권한과 하위 디렉터리
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - "{{ backup_mount_path }}"
+    - "{{ backup_mount_path }}/mirror"

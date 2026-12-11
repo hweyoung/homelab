@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Homelab backup failure notification (%i)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/homelab-backup-notify failure %i
