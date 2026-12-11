@@ -3,6 +3,13 @@ kind: Cluster
 metadata:
   name: postgres
 spec:
+  # WAL을 계속 보내고(isWALArchiver) ScheduledBackup이 base backup을 만든다.
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: garage-backup-prod
+
   storage:
     size: 20Gi
 

@@ -673,8 +673,8 @@ make backup
   `[garage-restore]` 섹션도 사라진다(복원할 때 다시 추가).
 - `secrets.yml`의 `backup_restic_password`는 5-1에서 만든 비밀번호(Bitwarden)와 같아야 한다. 다르면
   `restic cat config` 확인 단계에서 멈춘다(기존 저장소는 그대로).
-- `backup_buckets`에는 `backup-postgres-dev`(3일), `backup-openbao`, `common-prod`, `common-dev`가 있다.
-  `backup-postgres-prod`는 prod 백업을 적용할 때 추가한다.
+- `backup_buckets`에는 `backup-postgres-prod`, `backup-postgres-dev`(3일), `backup-openbao`, `common-prod`,
+  `common-dev`가 있다(기본 7일).
 - 스냅샷 `--host`는 인벤토리 이름(`infra-bastion`)이다. 실습 때 `--host infra-bastion`으로 만든 스냅샷과 같은
   그룹이라 `forget`이 함께 정리한다.
 - 처음에는 `--check --diff`로 바뀔 내용을 본 뒤 적용하고, timer를 기다리지 말고 한 번 직접 실행해 확인한다.
