@@ -27,6 +27,10 @@
 - [GitOps 검증 (CI)](gitops/validation.md)
 - [Secret 관리](gitops/secrets.md) — SOPS/KSOPS, bootstrap Secret 회전
 - [OpenBao + ESO](gitops/openbao-eso.md)
+- [장애 복구 Runbook](gitops/disaster-recovery.md) — 상황별 복구 절차 선택, 공통 준비, 백업 위치
+  - [PostgreSQL 복원](gitops/postgres-restore.md) — CNPG 백업을 새 Cluster로 복원, 일부 되돌리기, 같은 이름 복구
+  - [OpenBao 복원](gitops/openbao-restore.md) — Raft snapshot을 임시 OpenBao 또는 운영 OpenBao에 복원
+  - [Garage 복원](gitops/garage-restore.md) — restic 사본에서 객체 되돌리기, Garage 다시 만들기
 - [플랫폼 업그레이드](gitops/platform-upgrade.md) — `platformVersions` 단계별 업그레이드
 - [Observability](gitops/observability.md) — Prometheus, Grafana, Loki, Alloy, 알림 rule, 대시보드
 - [대시보드 지표와 수집 구성](gitops/dashboard-metrics.md) — 대시보드별 쿼리, 플랫폼별 ServiceMonitor/PodMonitor
