@@ -116,7 +116,7 @@ restic restore latest --tag common-prod --target /tmp/restore-common-prod
 
 꺼낸 파일은 `/tmp/restore-common-prod/backup/mirror/common-prod/` 아래에 있다. 새 bucket을 만들고
 쓰기 권한이 있는 key로 업로드한다. `backup-bastion` key는 읽기 전용이라 업로드에 쓸 수 없다.
-DB 백업 복원은 CNPG `bootstrap.recovery`가 이 bucket을 읽도록 한다.
+DB 백업 복원은 CNPG `bootstrap.recovery`가 이 bucket을 읽도록 한다. 절차: [PostgreSQL 복원](../gitops/postgres-restore.md)
 
 ## 알림
 
