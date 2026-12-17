@@ -32,6 +32,9 @@ dev ExternalSecret 하나가 고정 이름 `api-common-secret`을 생성한다.
 | DB_USERNAME | apps/common/dev/database | username |
 | DB_PASSWORD | apps/common/dev/database | password |
 | JWT_SECRET | apps/common/dev/auth | jwt-secret |
+| GOOGLE_CLIENT_IDS (dev) | apps/common/dev/auth | google-client-ids |
+| KAKAO_ADMIN_KEY (dev) | apps/common/dev/auth | kakao-admin-key |
+| KAKAO_APP_ID (dev) | apps/common/dev/auth | kakao-app-id |
 | GARAGE_ACCESS_KEY (dev) | apps/common/dev/image | garage-access-key |
 | GARAGE_SECRET_KEY (dev) | apps/common/dev/image | garage-secret-key |
 

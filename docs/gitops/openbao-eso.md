@@ -49,6 +49,9 @@ ExternalSecret 키 매핑(엔진 `secret`, KV v2):
 | DB_USERNAME | `apps/common/dev/database` | `username` |
 | DB_PASSWORD | `apps/common/dev/database` | `password` |
 | JWT_SECRET | `apps/common/dev/auth` | `jwt-secret` |
+| GOOGLE_CLIENT_IDS | `apps/common/dev/auth` | `google-client-ids` |
+| KAKAO_ADMIN_KEY | `apps/common/dev/auth` | `kakao-admin-key` |
+| KAKAO_APP_ID | `apps/common/dev/auth` | `kakao-app-id` |
 | GARAGE_ACCESS_KEY | `apps/common/dev/image` | `garage-access-key` |
 | GARAGE_SECRET_KEY | `apps/common/dev/image` | `garage-secret-key` |
 
@@ -83,7 +86,8 @@ bao write auth/kubernetes/config \
 
 ```bash
 bao kv put -mount=secret apps/common/dev/database username='...' password='...'
-bao kv put -mount=secret apps/common/dev/auth jwt-secret='...'
+bao kv put -mount=secret apps/common/dev/auth jwt-secret='...' \
+  google-client-ids='...' kakao-admin-key='...' kakao-app-id='...'
 bao kv put -mount=secret apps/common/dev/image garage-access-key='...' garage-secret-key='...'
 ```
 
