@@ -12,7 +12,7 @@ Proxmox 위에 Kubernetes 클러스터를 구성하고, 인프라 생성부터 �
 - Secret, 인증서, 외부 트래픽의 흐름을 끝까지 추적할 수 있는가?
 - Kubernetes 업그레이드와 노드 장애 후 상태를 안전하게 복구할 수 있는가?
 
-> 이 문서는 `2026-11-25` 현재 저장소에 선언된 구성을 기준으로 합니다.
+> 이 문서는 `2026-12-18` 현재 저장소에 선언된 구성을 기준으로 합니다.
 
 ## 현재 상태
 
@@ -23,14 +23,14 @@ Proxmox 위에 Kubernetes 클러스터를 구성하고, 인프라 생성부터 �
 | Kubernetes | 구성됨 | Kubespray 기반 설치, 노드 후처리, 기존 클러스터 순차 업그레이드 |
 | Argo CD bootstrap | 구성됨 | Helm 설치, private repository 인증, root Application |
 | GitOps 플랫폼 | 구성됨 | Namespace, StorageClass, Gateway API, cert-manager, Traefik, cloudflared, CNPG, Garage, Garage 관리 UI |
-| 인증과 접근 | 구성됨 | Dex OIDC(GitHub Team)로 Argo CD, Grafana, OpenBao, Kargo, Garage UI 로그인, 관리 도구 앞단은 Cloudflare Access |
+| 인증과 접근 | 구성됨 | Dex OIDC(GitHub Team)로 Argo CD, Grafana, OpenBao, Kargo, Garage UI 로그인, 관리 도구는 Tailscale tailnet에서만 접속 |
 | Secret 플랫폼 | 부분 적용 | api-common dev/prod 앱 Secret·GHCR pull·DB 계정, Kargo credential, Grafana admin, Alertmanager webhook을 OpenBao + ESO로 동기화. bootstrap 성격 Secret은 SOPS 유지 |
 | Promotion | 구성됨 | Kargo로 api-common dev 자동 승격, Organization 저장소 release PR merge 시 같은 Freight를 prod로 승격 |
 | 데이터베이스 | 구성됨 | dev/prod CloudNativePG Cluster, `local-path` 영속 볼륨 |
 | 애플리케이션 | 구성됨 | test-nginx dev/prod, CommonPlant API dev/prod |
 | Observability | 구성됨 | kube-prometheus-stack(Prometheus, Alertmanager, Grafana), Loki, Alloy, 대시보드, Discord 알림 |
 | 검증 | 부분 적용 | PR에서 GitOps 렌더링과 SOPS 암호화 검사. Ansible CI와 로컬 hook은 없고 클러스터 반영 결과는 수동으로 확인 |
-| 백업과 복구 | 보류 | CNPG 백업, OpenBao snapshot, 복구 리허설은 추가 하드웨어 확보 후 착수 |
+| 백업과 복구 | 부분 적용 | PostgreSQL·OpenBao를 Garage로 매일 백업하고 bastion에 restic으로 2차 보관. PostgreSQL은 별도 이름의 Cluster로 복원 검증, 나머지 복구 절차는 미검증 |
 
 완료 여부는 리소스가 한 번 생성됐는지가 아니라 재실행, 상태 확인, 장애 복구 기준까지
 검증됐는지를 기준으로 판단합니다.
@@ -114,7 +114,7 @@ NVMe 1TB 구성입니다. VM은 Rocky Linux cloud-init 템플릿에서 생성됩
 
 | 노드 | 역할 | 기본 사양 | Kubernetes 배치 기준 |
 | --- | --- | --- | --- |
-| `infra-bastion` | 관리 진입점, Ansible/Kubespray 실행 | 2 vCPU / 6GB / 40GB | 클러스터에 포함하지 않음 |
+| `infra-bastion` | 관리 진입점, Ansible/Kubespray 실행 | 2 vCPU / 6GB / 40GB + 백업 50GB | 클러스터에 포함하지 않음 |
 | `k8s-master` | Control Plane, etcd | 2 vCPU / 8GB / 80GB | 일반 workload 미배치 |
 | `k8s-worker-prod` | prod 및 안정 플랫폼 | 4 vCPU / 24GB / 400GB | `pool=prod`, `platform-tier=stable` |
 | `k8s-worker-dev` | dev 및 변경 가능 workload | 4 vCPU / 20GB / 300GB | `pool=dev`, `platform-tier=mutable` |
@@ -171,14 +171,24 @@ flowchart LR
 - `cloudflared`가 외부로 연결을 시작하고 Traefik ClusterIP로 요청을 전달합니다.
 - Traefik은 Kubernetes Gateway provider만 사용하고 Gateway/HTTPRoute는 Git이 소유합니다.
 - cert-manager는 Cloudflare DNS-01로 wildcard 인증서를 발급합니다.
-- bastion SSH는 Tailscale로 접근합니다. 웹 관리 도구는 공개 HTTPRoute 앞에 Cloudflare Access를
-  두고, 각 도구 안에서는 Dex OIDC로 로그인합니다. Tailscale 경로로 옮기는 작업은 아직 적용하지
-  않아 Access와 도구 로그인을 두 번 거칩니다.
+- bastion SSH와 웹 관리 도구는 Tailscale로 접근합니다. 관리 도구의 HTTPRoute는 tailnet 전용
+  `internal-gateway`에만 연결하고, 각 도구 안에서는 Dex OIDC로 로그인합니다.
 
-외부에 공개하는 HTTPRoute는 Argo CD, Dex, OpenBao, Kargo, Garage 이미지, Garage 관리 UI, Grafana,
-CommonPlant dev/prod입니다. Dex issuer는 각 도구의 Pod가 OIDC discovery를 해야 하므로 Cloudflare
-Access 없이 공개합니다. OpenBao route는 초기화와 unseal, 인증 정책 구성을 마친 뒤 root-app에
-등록했습니다. 초기화 전에 외부에서 초기화 API에 접근하지 못하게 하기 위한 순서입니다.
+위 그림은 외부 공개 경로입니다. 관리 도구는 다음 경로를 사용합니다.
+
+```text
+tailnet 사용자 → homelab-gateway → Traefik tailnet(8444) → internal-gateway → 관리 도구
+```
+
+| Gateway | 대상 |
+| --- | --- |
+| `public-gateway` | Dex, Garage 이미지, CommonPlant dev/prod, test-nginx dev/prod |
+| `internal-gateway` | Argo CD, Grafana, OpenBao, Kargo, Garage 관리 UI |
+
+Dex issuer는 각 도구의 Pod가 OIDC discovery를 해야 하므로 Cloudflare Access 없이 공개합니다.
+전환 절차와 공개 유지 기준은 [Tailscale 구성](gitops/platform/tailscale/README.md)에 있습니다.
+
+OpenBao route는 초기화와 unseal, 인증 정책 구성을 마친 뒤 root-app에 등록했습니다. 초기화 전에 외부에서 초기화 API에 접근하지 못하게 하기 위한 순서입니다.
 
 ### 인증과 권한
 
@@ -483,11 +493,12 @@ KSOPS overlay는 age key와 plugin이 준비된 Argo CD repo-server 또는 별�
 
 - 단일 물리 호스트와 단일 Control Plane이므로 HA가 아닙니다.
 - `local-path` PVC는 노드에 결합되며 자동 원격 복제를 제공하지 않습니다.
-- CNPG 백업, OpenBao audit과 외부 Raft snapshot, 복구 리허설은 추가 하드웨어 확보 후로
-  보류했습니다. 그 전까지 데이터 손실에 대한 복구 수단이 없습니다.
+- 2차 백업을 보관하는 bastion도 같은 물리 호스트의 VM이라 호스트를 잃으면 백업도 함께 잃습니다.
+  별도 장비나 외부 저장소 백업은 추가 하드웨어 확보 후로 보류했습니다.
+- PostgreSQL 특정 시각 복원과 같은 이름으로 복구, OpenBao·Garage 복원은 절차만 작성했고 아직
+  검증하지 않았습니다. etcd snapshot과 OpenBao audit은 구성하지 않았습니다.
 - prod 승격은 release PR 승인에 의존하고, Kargo Stage의 자동 verification(smoke test)은 아직 없습니다.
 - NetworkPolicy와 Pod Security Admission이 없어 Namespace 사이 트래픽과 Pod 권한을 제한하지 않습니다.
-- 웹 관리 도구는 Cloudflare Access와 Dex 로그인을 두 번 거칩니다. Tailscale 경로 전환은 후속 범위입니다.
 - 알림 경로 자체의 장애를 감지하는 외부 dead man's switch와 외부 가용성 감시는 후속 범위입니다.
 - Git 목표 버전과 실제 클러스터 버전의 drift를 자동 보고하는 검증이 필요합니다.
 
@@ -503,6 +514,7 @@ KSOPS overlay는 age key와 plugin이 준비된 Argo CD repo-server 또는 별�
 - [Promotion](docs/gitops/promotion.md)
 - [Dex OIDC](docs/gitops/dex-oidc.md)와 [관리 도구 접근 권한](docs/gitops/access-control.md)
 - [Observability 구성](docs/gitops/observability.md)
+- [장애 복구](docs/gitops/disaster-recovery.md)와 [bastion 일일 백업](docs/ansible/bastion-backup.md)
 
 ## Contact
 
