@@ -33,6 +33,9 @@ Mac / Terraform
 
 VM은 하나의 Proxmox 호스트에 배치되므로 물리 장애 격리나 고가용성을 제공하지 않습니다.
 
+호스트가 부팅되면 VM 4대가 자동으로 켜집니다(`onboot`). `k8s-master`를 먼저 켜고 60초 뒤 나머지를
+켭니다(`startup`). Proxmox에서 `qm set`으로만 바꾸면 다음 `terraform apply` 때 되돌아갑니다.
+
 ## 디렉터리 구성
 
 핵심 파일만 표시합니다.

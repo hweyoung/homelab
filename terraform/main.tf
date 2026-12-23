@@ -14,6 +14,10 @@ resource "proxmox_vm_qemu" "node" {
   os_type    = "cloud-init"
   agent      = var.qemu_agent
 
+  # 호스트가 부팅되면 VM도 자동으로 켠다. Control Plane을 먼저 켜고 60초 뒤 나머지를 켠다.
+  onboot  = true
+  startup = each.key == "k8s-master" ? "order=1,up=60" : "order=2"
+
   memory   = each.value.memory
   tags     = each.value.tags
   scsihw   = "virtio-scsi-pci"
