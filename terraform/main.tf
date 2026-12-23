@@ -84,6 +84,8 @@ resource "proxmox_vm_qemu" "node" {
   # disk: provider가 디스크를 순서 있는 목록으로 비교해 ide2·scsi0 순서만 달라도 4대 모두 변경으로
   # 잡고, UI로 붙인 bastion scsi1도 state에 읽어 오지 않는다. 기존 VM 디스크는 Terraform이 건드리지
   # 않게 하고(크기 변경은 Proxmox UI Resize), 위 disk 블록은 새로 만드는 VM에만 쓴다.
+  # 주의: disk를 무시해도 bastion의 다른 값을 바꿔 apply하면 재부팅되고 scsi1이 분리될 수 있다
+  # (2026-12-23, plan에는 나오지 않음). 절차: docs/terraform/README.md "기존 VM 설정 변경"
   lifecycle {
     ignore_changes = [
       network,

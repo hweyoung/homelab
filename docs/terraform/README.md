@@ -113,6 +113,35 @@ terraform apply
 변경 전에는 `plan`에서 VM 교체와 disk/network 변경 여부를 확인합니다. 특히 VM 삭제나
 교체가 포함된 plan은 PVC와 데이터 복구 계획을 먼저 확인한 뒤 적용합니다.
 
+### 기존 VM 설정 변경
+
+기존 VM, 특히 `infra-bastion`은 `terraform apply`로 바로 바꾸지 않습니다. 2026-12-23에 bastion의
+`startup`만 바꾸는 plan을 적용했을 때 VM이 재부팅되고 백업 디스크(`scsi1`)가 분리됐습니다. state에
+`scsi1`이 없어 plan에는 이 변경이 나오지 않습니다.
+
+1. Proxmox에서 `qm set`이나 UI로 먼저 바꿉니다.
+2. Terraform 코드를 같은 값으로 맞춥니다.
+3. `terraform plan`이 `No changes`인지 확인합니다. 변경이 남으면 적용하지 않고 값을 다시 맞춥니다.
+
+`automatic_reboot = false`를 추가하는 것도 VM 4대의 변경으로 잡히므로 같은 위험이 있습니다.
+
+bastion에 apply했다면 Proxmox에서 `scsi1`이 남아 있는지 확인합니다.
+
+```bash
+qm config 100 | grep -E '^(scsi|unused)'
+```
+
+`scsi1`이 없고 `unused0`에 백업 볼륨이 있으면 데이터는 남아 있습니다. 포맷하거나 `unused0`을 지우지 말고
+다시 연결한 뒤 bastion에서 마운트합니다. 볼륨 이름은 위 출력에 나온 값을 씁니다.
+
+```bash
+qm set 100 --scsi1 local-lvm:vm-100-disk-1,discard=on,backup=0
+```
+
+```bash
+sudo mount /backup && findmnt /backup
+```
+
 ## Ansible handoff
 
 적용 후 생성된 VM 정보는 다음 출력에서 확인합니다.

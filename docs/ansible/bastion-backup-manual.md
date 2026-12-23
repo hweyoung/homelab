@@ -153,8 +153,9 @@ Terraform: bastion은 Terraform VM이므로 디스크를 코드에도 기록한�
 `variables.tf.example`의 `backup_disks` 블록을 직접 옮겨 넣는다(없으면 plan이 `undeclared input variable`).
 
 `main.tf`는 `lifecycle.ignore_changes`에 `disk`를 둔다. telmate provider가 디스크 목록 순서(ide2·scsi0)
-차이를 VM 4대 모두의 변경으로 잡고, UI로 붙인 scsi1을 state에 읽어 오지 않기 때문이다. 그래서 기존 VM
-디스크는 Terraform이 건드리지 않고, 위 설정은 VM을 새로 만들 때만 쓰인다. 기존 디스크의 Discard·Backup·크기는
+차이를 VM 4대 모두의 변경으로 잡고, UI로 붙인 scsi1을 state에 읽어 오지 않기 때문이다. 위 설정은 VM을
+새로 만들 때만 쓰인다. 단, bastion의 다른 값을 바꿔 apply하면 scsi1이 분리될 수 있으므로
+[기존 VM 설정 변경](../terraform/README.md#기존-vm-설정-변경) 절차를 따른다. 기존 디스크의 Discard·Backup·크기는
 Proxmox UI 값이 기준이다. `terraform plan`은 `No changes`가 정상이다.
 
 ## 2. 클러스터에 백업 구성 (CNPG, OpenBao, Garage)
