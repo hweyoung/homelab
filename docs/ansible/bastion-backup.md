@@ -129,6 +129,9 @@ timer 자체가 돌지 않으면 알림이 오지 않는다. `last-success` 시�
 
 - bastion의 Tailscale 기기 키가 만료되면 Garage에 닿지 못해 백업이 실패한다. 관리 콘솔에서 bastion의
   key expiry를 끄거나 태그 기기로 등록한다.
+- bastion을 Ephemeral auth key로 등록하지 않는다. 임시 노드는 한동안 오프라인이면 tailnet에서 자동으로
+  제거되어 SSH 접속과 백업이 함께 끊긴다. 관리 콘솔 Machines에서 `Ephemeral` 배지가 없는지 확인한다.
+- bastion을 다시 등록해 tailnet IP가 바뀌면 정책 `hosts`의 `infra-bastion` 주소도 바꾼다.
 - tailnet 정책은 Git 밖(관리 콘솔)에 있다. 바꿀 때 수동 실습 4단계의 규칙과 맞는지 확인한다.
 - loop 모드 이미지 크기를 늘리려면 timer를 멈추고 `/backup`을 내린 뒤 이미지 파일과 xfs를 키운다.
   전용 디스크로 옮길 때는 restic 저장소를 `restic copy` 또는 파일 복사로 옮긴 뒤 `device` 모드로 바꾼다.

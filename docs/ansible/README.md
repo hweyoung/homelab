@@ -53,7 +53,7 @@ make ssh-check
 
 `secrets.yml`에는 환경에 따라 다음 값을 설정한다.
 
-- `tailscale_auth_key`
+- `tailscale_auth_key`: tailnet에 새로 등록할 때만 쓴다. 필요할 때 **Ephemeral을 끄고** 발급한다
 - `.sops.yaml` 공개키와 짝이 맞는 `sops_age_private_key`
 - private Git 저장소를 사용할 때만 `argocd_repo_pat`
 
