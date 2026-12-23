@@ -2,6 +2,9 @@ apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
   name: postgres
+  annotations:
+    # Git에서 빠지거나 Application을 지워도 Argo CD에서 승인해야 Cluster를 삭제한다.
+    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
 spec:
   # WAL을 계속 보내고(isWALArchiver) ScheduledBackup이 base backup을 만든다.
   plugins:
