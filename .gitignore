@@ -7,7 +7,7 @@ ansible/issues/
 .gitignore
 # Terraform 
 # /terraform/**
-/terraform/terraform.tfstate
+/terraform/terraform.tfstate*
 /terraform/.terraform*
 /terraform/terraform.tfvars
 /terraform/variables.tf
