@@ -1,0 +1,21 @@
+---
+# healthchecks.io에 노드 생존 신호를 5분마다 보낸다. secrets.yml에 Ping key가 있을 때만 구성한다.
+# 단독 실행: make healthchecks  (문서: docs/ansible/healthchecks.md)
+- name: 노드 생존 신호 구성 (healthchecks.io)
+  hosts: bastion:k8s_nodes
+  become: true
+  vars:
+    healthchecks_enabled: "{{ healthchecks_ping_key | default('', true) not in ['', 'CHANGE_ME'] }}"
+  tags: [ healthchecks ]
+  tasks:
+    - name: Ping key가 없어 건너뜀
+      ansible.builtin.debug:
+        msg: "secrets.yml에 healthchecks_ping_key가 없어 노드 생존 신호를 구성하지 않습니다."
+      run_once: true
+      when: not (healthchecks_enabled | bool)
+
+    - name: 신호 주소와 5분 timer 구성
+      ansible.builtin.import_role:
+        name: healthchecks
+        tasks_from: configure
+      when: healthchecks_enabled | bool

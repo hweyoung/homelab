@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+# 백업 결과를 healthchecks.io에 보낸다. homelab-backup.service의 ExecStopPost가 실행한다.
+# 성공·실패 여부만 보내고 로그는 보내지 않는다.
+{% raw %}
+set -Eeuo pipefail
+
+CONF="${HEALTHCHECK_CONF:-/etc/homelab-backup/healthcheck-url}"
+[ -f "${CONF}" ] || exit 0
+
+URL="$(cat "${CONF}")"
+if [ "${SERVICE_RESULT:-}" != "success" ]; then
+  URL="${URL}/fail"
+fi
+
+# 주소가 명령행(ps)에 보이지 않도록 표준 입력으로 넘긴다.
+printf 'url = "%s"\n' "${URL}" | curl -fsS -m 10 --retry 3 -o /dev/null -K -
+{% endraw %}

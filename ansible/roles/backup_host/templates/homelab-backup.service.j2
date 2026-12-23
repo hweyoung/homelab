@@ -10,6 +10,8 @@ OnFailure=homelab-backup-notify@%n.service
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/homelab-backup
+# 신호 전송이 실패해도 백업 결과는 바꾸지 않는다.
+ExecStopPost=-/usr/local/sbin/homelab-backup-healthcheck
 Nice=10
 IOSchedulingClass=idle
 TimeoutStartSec=3h

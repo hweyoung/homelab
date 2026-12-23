@@ -1,0 +1,42 @@
+---
+- name: 신호 주소 파일
+  ansible.builtin.template:
+    src: homelab-healthcheck.conf.j2
+    dest: /etc/homelab-healthcheck.conf
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: systemd unit
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - homelab-healthcheck.service
+    - homelab-healthcheck.timer
+  register: healthchecks_units
+  notify: healthchecks systemd reload
+
+- name: systemd 변경 즉시 반영
+  ansible.builtin.meta: flush_handlers
+
+- name: 5분 timer 활성화
+  ansible.builtin.systemd:
+    name: homelab-healthcheck.timer
+    state: started
+    enabled: true
+  # 처음 --check 실행에서는 unit 파일이 아직 없어 systemd가 timer를 찾지 못한다
+  when: not (ansible_check_mode and healthchecks_units is changed)
+
+# Ansible로 옮기기 전에 손으로 만든 설정. 남아 있으면 신호가 두 번 간다.
+- name: 수동 설정 정리
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/cron.d/healthchecks
+    - /etc/healthchecks.conf

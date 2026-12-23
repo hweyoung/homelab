@@ -1,0 +1,4 @@
+---
+- name: healthchecks systemd reload
+  ansible.builtin.systemd:
+    daemon_reload: true

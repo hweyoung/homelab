@@ -142,6 +142,7 @@ roles/kubernetes/tasks/
 | `platform/helm/install.yml` | Helm CLI 최초 install | `helm/tasks/install.yml` |
 | `platform/helm/upgrade.yml` | validate → precheck → approved binary replacement → postcheck | `helm/tasks/upgrade/` |
 | `platform/argocd/install.yml` | validate → prerequisite → Secret → precheck → deploy → root app → postcheck | `argocd` common tasks (`argocd_operation=bootstrap`) |
+| `monitoring/healthchecks.yml` | Ping key가 있을 때 configure | `healthchecks` |
 | `platform/argocd/upgrade.yml` | validate → precheck → approved deploy → postcheck | `argocd` common tasks (`argocd_operation=upgrade`) |
 
 Role의 `tasks/`에는 위 표의 개별 작업 파일만 둔다. 실행 순서를 숨기는 `tasks/main.yml`은
