@@ -142,8 +142,7 @@ CI가 쿼리 목록이 최신인지 검사하고, 이 문서를 고치지 않으
 
 ## 6. 애플리케이션 / api-common-dev / api-common-prod
 
-세 대시보드는 패널 구성이 같다. api-common 두 대시보드는 `$namespace`가 상수로 고정되어 있고,
-"Jira 내부 이벤트" 패널은 애플리케이션 대시보드에만 있다. `$service`는 Traefik `service` label 중
+세 대시보드는 패널 구성이 같다. api-common 두 대시보드는 `$namespace`가 상수로 고정되어 있다. `$service`는 Traefik `service` label 중
 namespace 이름을 포함한 값이다(Gateway provider의 service 이름이 `<namespace>-<service>-<port>` 형태).
 
 | 행 | 패널 | 대상 리소스 | 범위 | 쿼리 |
@@ -157,7 +156,6 @@ namespace 이름을 포함한 값이다(Gateway provider의 service 이름이 `<
 | 런타임 | JVM heap / GC에 쓴 시간 / JVM 스레드 | 앱 `/metrics` (Micrometer 또는 JMX exporter) | `$pod` | `jvm_memory_used_bytes\|jvm_memory_bytes_used{area="heap"}`, `jvm_gc_pause_seconds_sum\|jvm_gc_collection_seconds_sum`, `jvm_threads_live_threads\|jvm_threads_current` |
 | 런타임 | HTTP 요청 (상태별) / 평균 응답 시간 Top 10 URI | Spring Actuator | `/actuator.*` 제외 | `http_server_requests_seconds_{count,sum}` |
 | 런타임 | DB 커넥션 풀 / Tomcat 스레드 | HikariCP·DBCP, Tomcat | `$pod` | `hikaricp_connections_(active\|max\|pending)`, `basicdatasource_*`, `tomcat_threads_*`, `catalina_threadpool_*` |
-| 런타임 | Jira 내부 이벤트 Top 10 (애플리케이션 대시보드만) | Jira | `$pod` | `com_atlassian_jira_metrics_Count` |
 | 로그 | 로그 레벨별 건수 / 로그 | Loki | `$namespace`, `$pod` | `count_over_time({…} \|~ "(?i)\b(error\|fatal)\b" [$__interval])`, `\|~ "(?i)\bwarn(ing)?\b"`, `\|~ "(?i)$search"` |
 
 런타임 행은 앱이 지표를 노출해야 채워진다. 현재 api-common은 수집 대상이 아니어서 이 행이
