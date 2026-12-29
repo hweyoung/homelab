@@ -1,4 +1,5 @@
 # CNPG instance metric(:9187)을 monitoring Prometheus가 수집한다.
+# 대상 Cluster 이름은 overlay의 patch-podmonitor.yaml이 지정한다.
 # Cluster의 monitoring.enablePodMonitor는 deprecated이므로 PodMonitor를 직접 선언한다.
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor

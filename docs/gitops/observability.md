@@ -200,7 +200,7 @@ Prometheus는 chart release label이 없는 ServiceMonitor, PodMonitor, Promethe
 | cert-manager | ServiceMonitor (`honorLabels`) | `platform/cert-manager/values.yaml` | 인증서 만료·Ready 상태 |
 | External Secrets | ServiceMonitor (`honorLabels`) | `platform/external-secrets/values.yaml` | ExternalSecret 동기화 상태 |
 | CNPG operator | PodMonitor | `platform/cloudnative-pg/values.yaml` | operator 상태 |
-| PostgreSQL Cluster | PodMonitor `postgres` | `databases/postgres/base/podmonitor.yaml` | `metrics` 포트(9187) |
+| PostgreSQL Cluster | PodMonitor `postgres-<env>` | `databases/postgres/base/podmonitor.yaml`, `overlays/<env>/patch-podmonitor.yaml` | `metrics` 포트(9187) |
 | OpenBao | chart ServiceMonitor | `platform/openbao/values.yaml` | 내부 전용 listener `:8210` `/v1/sys/metrics` |
 | Garage | ServiceMonitor `garage` | `platform/garage/servicemonitor.yaml` | admin 포트 `:3903` `/metrics` |
 | cloudflared | PodMonitor | `platform/cloudflared/podmonitor.yaml` | Pod `:2000` `/metrics` |
@@ -393,7 +393,7 @@ rule을 만들 때의 기준은 다음과 같다.
 
 - **수집이 안 되는 것도 장애로 본다.** OpenBao ServiceMonitor는 sealed 상태에서 target이 사라지므로
   `OpenBaoSealed`는 `(max(vault_core_unsealed) == 0) or absent(vault_core_unsealed)`로 지표가 없을 때도
-  firing한다. cloudflared도 `or vector(0)`으로 Pod가 모두 사라진 경우를 잡는다.
+  firing한다. `PostgresInstanceDown`도 dev, prod 지표가 없으면 firing한다. cloudflared도 `or vector(0)`으로 Pod가 모두 사라진 경우를 잡는다.
 - **알림 하나로 원인을 좁힐 수 있게 한다.** description에 확인할 명령이나 리소스를 적고, 관련 대시보드
   링크를 `dashboard` annotation으로 붙인다.
 - **cert-manager가 스스로 고칠 시간은 기다린다.** 인증서는 만료 30일 전부터 자동 갱신되므로 14일

@@ -62,7 +62,7 @@ Namespace는 namespaces Application이 소유하므로 세 Application 모두
 | cert-manager | ServiceMonitor | `platform/cert-manager/values.yaml` |
 | External Secrets | ServiceMonitor | `platform/external-secrets/values.yaml` |
 | CNPG operator | PodMonitor | `platform/cloudnative-pg/values.yaml` |
-| PostgreSQL Cluster | PodMonitor `postgres` | `databases/postgres/base/podmonitor.yaml` |
+| PostgreSQL Cluster | PodMonitor `postgres-<env>` | `databases/postgres/base/podmonitor.yaml`, `overlays/<env>/patch-podmonitor.yaml` |
 | OpenBao | 내부 전용 listener `:8210` + ServiceMonitor | `platform/openbao/values.yaml` |
 | Garage | admin 포트 `:3903` + ServiceMonitor | `platform/garage/` |
 | cloudflared | PodMonitor (`:2000`) | `platform/cloudflared/podmonitor.yaml` |

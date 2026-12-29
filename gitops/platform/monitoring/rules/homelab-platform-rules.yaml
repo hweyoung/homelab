@@ -122,13 +122,18 @@ spec:
           annotations:
             summary: "ExternalSecret {{ $labels.namespace }}/{{ $labels.name }} 동기화 실패"
             description: OpenBao seal 상태, Kubernetes Auth Role/Policy, KV 경로를 확인하세요.
+        # Pod가 내려가거나 PodMonitor가 어긋나면 지표 자체가 사라지므로 지표가 없을 때도 알린다.
         - alert: PostgresInstanceDown
-          expr: cnpg_collector_up == 0
+          expr: |
+            (cnpg_collector_up == 0)
+            or absent(cnpg_collector_up{namespace="postgres-dev"})
+            or absent(cnpg_collector_up{namespace="postgres-prod"})
           for: 2m
           labels:
             severity: critical
           annotations:
             summary: "PostgreSQL {{ $labels.namespace }}/{{ $labels.pod }} 응답 없음"
+            description: "Pod 이름이 비어 있으면 지표를 수집하지 못하는 상태입니다. kubectl -n {{ $labels.namespace }} get cluster,pod,podmonitor 로 확인하세요."
         - alert: PostgresConnectionsHigh
           expr: |
             sum by (namespace, pod) (cnpg_backends_total)
