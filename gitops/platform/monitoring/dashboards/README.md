@@ -38,7 +38,7 @@ Application `platform-grafana-dashboards`(wave -4)가 배포하고, kube-prometh
   `k8s-worker-dev` 이름으로 표시한다. local-path PVC가 모두 노드 루트 디스크(`/opt/local-path-provisioner`)에
   있으므로 루트 디스크 사용률과 "24시간 뒤 예상 여유 공간"이 곧 Prometheus/Loki/OpenBao/Garage/PostgreSQL의 여유다.
 - **클러스터 · Kubernetes**: local-path는 `kubelet_volume_stats_*`가 나오지 않아 PVC 실사용량 패널 대신 요청 용량과
-  노드 디스크를 함께 보여 준다. etcd/kube-proxy는 values.yaml에서 수집을 끈 상태다.
+  노드 디스크를 함께 보여 준다. "마지막 종료 사유"의 `Unknown`은 노드나 containerd 재시작으로 종료 기록이 없는 경우다. etcd/kube-proxy는 values.yaml에서 수집을 끈 상태다.
 - **플랫폼 서비스**: OpenBao(`:8210`), Garage(`:3903`) 지표는 각 컴포넌트 옆의 ServiceMonitor가 수집한다. OpenBao는 sealed 상태에서 target이 사라져 `수집 안 됨`으로 보인다.
 - **Ingress · Edge**: Traefik Gateway provider의 service 이름은 `<namespace>-<service>-<port>` 형태라
   애플리케이션 대시보드는 service 이름에 namespace가 포함된 것을 골라 쓴다.

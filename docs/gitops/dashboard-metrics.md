@@ -90,7 +90,7 @@ CI가 쿼리 목록이 최신인지 검사하고, 이 문서를 고치지 않으
 | 문제 워크로드 | 비정상 Pod (table) | kube-state-metrics | `$namespace` | `sum by (namespace, pod, phase) (kube_pod_status_phase{phase=~"Pending\|Failed\|Unknown"}) > 0` |
 | 문제 워크로드 | 컨테이너 대기 사유 | kube-state-metrics | `$namespace` | `kube_pod_container_status_waiting_reason > 0` |
 | 문제 워크로드 | 최근 1시간 재시작 | kube-state-metrics | `$namespace` | `increase(kube_pod_container_status_restarts_total[1h]) > 0` |
-| 문제 워크로드 | 마지막 비정상 종료 사유 | kube-state-metrics | `$namespace` | `kube_pod_container_status_last_terminated_reason{reason!="Completed"} == 1` |
+| 문제 워크로드 | 마지막 종료 사유 (최근 7일) | kube-state-metrics | `$namespace`, 7일 | `kube_pod_container_status_last_terminated_{reason,timestamp,exitcode}` |
 | 문제 워크로드 | Replica 부족 Deployment / StatefulSet | kube-state-metrics | `$namespace` | `kube_deployment_spec_replicas - kube_deployment_status_replicas_available > 0`, StatefulSet도 같은 방식 |
 | 리소스 사용량 | Namespace별 CPU / 메모리 (working set) | cAdvisor(kubelet) | `$namespace`, `container!=""` | `rate(container_cpu_usage_seconds_total[…])`, `container_memory_working_set_bytes` |
 | 리소스 사용량 | 노드별 CPU / 메모리 requests 할당률 | kube-state-metrics | Pending·Running Pod | `kube_pod_container_resource_requests / kube_node_status_allocatable` |
@@ -99,12 +99,12 @@ CI가 쿼리 목록이 최신인지 검사하고, 이 문서를 고치지 않으
 | 스토리지 | PVC 목록 (요청 용량) | kube-state-metrics | `$namespace` | `kube_persistentvolumeclaim_resource_requests_storage_bytes` + `kube_persistentvolumeclaim_info` |
 | 스토리지 | PVC가 저장되는 노드 루트 디스크 | node-exporter | `k8s-worker.*`, `/` | 루트 디스크 사용률 |
 | 컨트롤 플레인 | 컨트롤 플레인 수집 상태 | 각 컴포넌트 | apiserver, scheduler, controller-manager, coredns, kubelet, kube-state-metrics | `min by (job) (up{job=~"…"})` |
-| 컨트롤 플레인 | API server 요청 / 지연 p99 | kube-apiserver | WATCH·CONNECT 제외 | `apiserver_request_total`, `histogram_quantile(0.99, … apiserver_request_duration_seconds_bucket …)` |
+| 컨트롤 플레인 | API server 요청 / 지연 p99 | kube-apiserver | WATCH·CONNECT 제외 | `apiserver_request_total`, `histogram_quantile(0.99, … apiserver_request_sli_duration_seconds_bucket …)` |
 | 컨트롤 플레인 | CoreDNS 응답 (rcode별) | CoreDNS | 전체 | `coredns_dns_responses_total` |
 | 모니터링 스택 | 수집 실패 Target / 시계열 수 / 블록 크기 / 수집 샘플 | Prometheus | 전체 | `up == 0`, `prometheus_tsdb_head_series`, `prometheus_tsdb_storage_blocks_bytes`, `prometheus_tsdb_head_samples_appended_total` |
 | 모니터링 스택 | Alertmanager 전송 실패 (1h) | Alertmanager | 전체 | `increase(alertmanager_notifications_failed_total[1h])` |
 | 모니터링 스택 | Loki 수신량 / Alloy → Loki 전송·드롭 | Loki, Alloy | 전체 | `loki_distributor_bytes_received_total`, `loki_write_{sent,dropped}_entries_total` |
-| 로그 | Namespace별 오류 로그 수 / 오류 로그 | Loki | `$namespace` | `count_over_time({namespace=~"$namespace"} \|~ "(?i)(error\|exception\|fatal\|panic)" [$__interval])` |
+| 로그 | Namespace별 오류 로그 수 / 오류 로그 | Loki | `$namespace`, info·debug 제외 | `count_over_time({namespace=~"$namespace"} \|~ "(?i)(error\|exception\|fatal\|panic)" !~ "(?i)level…(info\|debug)" [$__interval])` |
 
 ## 4. 클러스터 · 플랫폼 서비스
 

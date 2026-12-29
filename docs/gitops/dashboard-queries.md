@@ -134,11 +134,10 @@
 | 요약 | Replica 불일치 | stat | prometheus | `(count(kube_deployment_spec_replicas{namespace=~"$namespace"} != kube_deployment_status_replicas_available{namespace=~"$namespace"}) or vector(0)) + (count(kube_statefulset_replicas{namespace=~"$namespace"} != kube_statefulset_status_replicas_ready{namespace=~"$namespace"}) or vector(0)) + (count(kube_daemonset_status_desired_number_scheduled{namespace=~"$namespace"} != kube_daemonset_status_number_ready{namespace=~"$namespace"}) or vector(0))` |
 | 요약 | 수집 실패 Target | stat | prometheus | `count(up == 0) or vector(0)` |
 | 요약 | 발생 중 알림 | stat | prometheus | `count(ALERTS{alertstate="firing",alertname!~"Watchdog\|InfoInhibitor",severity=~"warning\|critical"}) or vector(0)` |
-| 요약 | 발생 중인 알림 | table | prometheus | `ALERTS{alertstate="firing",alertname!~"Watchdog\|InfoInhibitor",severity=~"warning\|critical"}` |
 | 문제 워크로드 | 비정상 Pod | table | prometheus | `sum by (namespace, pod, phase) (kube_pod_status_phase{phase=~"Pending\|Failed\|Unknown",namespace=~"$namespace"}) > 0` |
 | 문제 워크로드 | 컨테이너 대기 사유 | table | prometheus | `sum by (namespace, pod, container, reason) (kube_pod_container_status_waiting_reason{namespace=~"$namespace"}) > 0` |
 | 문제 워크로드 | 최근 1시간 재시작 | table | prometheus | `round(sum by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total{namespace=~"$namespace"}[1h]))) > 0` |
-| 문제 워크로드 | 마지막 비정상 종료 사유 | table | prometheus | `max by (namespace, pod, container, reason) (kube_pod_container_status_last_terminated_reason{reason!="Completed",namespace=~"$namespace"}) == 1` |
+| 문제 워크로드 | 마지막 종료 사유 (최근 7일) | table | prometheus | `(max by (namespace, pod, container) (kube_pod_container_status_last_terminated_timestamp{namespace=~"$namespace"} > time() - 7 * 86400)) * 1000 * on(namespace, pod, container) group_left(reason) max by (namespace, pod, container, reason) (kube_pod_container_status_last_terminated_reason{namespace=~"$namespace"} == 1)`<br>`max by (namespace, pod, container) (kube_pod_container_status_last_terminated_exitcode{namespace=~"$namespace"}) * on(namespace, pod, container) group_left(reason) max by (namespace, pod, container, reason) (kube_pod_container_status_last_terminated_reason{namespace=~"$namespace"} == 1) and on(namespace, pod, container) max by (namespace, pod, container) (kube_pod_container_status_last_terminated_timestamp{namespace=~"$namespace"} > time() - 7 * 86400)` |
 | 문제 워크로드 | Replica 부족 Deployment / StatefulSet | table | prometheus | `(kube_deployment_spec_replicas{namespace=~"$namespace"} - kube_deployment_status_replicas_available{namespace=~"$namespace"}) > 0`<br>`(kube_statefulset_replicas{namespace=~"$namespace"} - kube_statefulset_status_replicas_ready{namespace=~"$namespace"}) > 0` |
 | 리소스 사용량 | Namespace별 CPU 사용량 | timeseries | prometheus | `sum by (namespace) (rate(container_cpu_usage_seconds_total{container!="",image!="",namespace=~"$namespace"}[$__rate_interval]))` |
 | 리소스 사용량 | Namespace별 메모리 사용량 (working set) | timeseries | prometheus | `sum by (namespace) (container_memory_working_set_bytes{container!="",image!="",namespace=~"$namespace"})` |
@@ -150,7 +149,7 @@
 | 스토리지 (local-path) | PVC가 저장되는 노드 루트 디스크 | bargauge | prometheus | `max by (nodename) ((1 - node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs\|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs\|overlay"}) * 100 * on(instance) group_left(nodename) node_uname_info{nodename=~"k8s-worker.*"})` |
 | 컨트롤 플레인 | 컨트롤 플레인 수집 상태 | stat | prometheus | `min by (job) (up{job=~"apiserver\|kube-scheduler\|kube-controller-manager\|coredns\|kubelet\|kube-state-metrics"})` |
 | 컨트롤 플레인 | API server 요청 (응답 코드별) | timeseries | prometheus | `sum by (code) (rate(apiserver_request_total[$__rate_interval]))` |
-| 컨트롤 플레인 | API server 지연 p99 (verb별) | timeseries | prometheus | `histogram_quantile(0.99, sum by (le, verb) (rate(apiserver_request_duration_seconds_bucket{verb!~"WATCH\|CONNECT"}[$__rate_interval])))` |
+| 컨트롤 플레인 | API server 지연 p99 (verb별) | timeseries | prometheus | `histogram_quantile(0.99, sum by (le, verb) (rate(apiserver_request_sli_duration_seconds_bucket{verb!~"WATCH\|CONNECT"}[$__rate_interval])))` |
 | 컨트롤 플레인 | CoreDNS 응답 (rcode별) | timeseries | prometheus | `sum by (rcode) (rate(coredns_dns_responses_total[$__rate_interval]))` |
 | 모니터링 스택 | 수집 실패 Target | table | prometheus | `up == 0` |
 | 모니터링 스택 | Prometheus 시계열 수 | stat | prometheus | `sum(prometheus_tsdb_head_series)` |
@@ -159,8 +158,8 @@
 | 모니터링 스택 | 수집 샘플 / 초 | timeseries | prometheus | `sum(rate(prometheus_tsdb_head_samples_appended_total[$__rate_interval]))` |
 | 모니터링 스택 | Loki 수신량 | timeseries | prometheus | `sum(rate(loki_distributor_bytes_received_total[$__rate_interval]))` |
 | 모니터링 스택 | Alloy → Loki 전송 / 드롭 | timeseries | prometheus | `sum(rate(loki_write_sent_entries_total[$__rate_interval]))`<br>`sum(rate(loki_write_dropped_entries_total[$__rate_interval]))` |
-| 로그 | Namespace별 오류 로그 수 | timeseries | loki | `` sum by (namespace) (count_over_time({namespace=~"$namespace"} \|~ `(?i)(error\|exception\|fatal\|panic)` [$__interval])) `` |
-| 로그 | 오류 로그 | logs | loki | `` {namespace=~"$namespace"} \|~ `(?i)(error\|exception\|fatal\|panic)` `` |
+| 로그 | Namespace별 오류 로그 수 | timeseries | loki | `` sum by (namespace) (count_over_time({namespace=~"$namespace"} \|~ `(?i)(error\|exception\|fatal\|panic)` !~ `(?i)level"?[=:]"?(info\|debug)` [$__interval])) `` |
+| 로그 | 오류 로그 | logs | loki | `` {namespace=~"$namespace"} \|~ `(?i)(error\|exception\|fatal\|panic)` !~ `(?i)level"?[=:]"?(info\|debug)` `` |
 
 ## 02 · 클러스터 · 플랫폼 서비스
 
