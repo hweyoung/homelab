@@ -34,7 +34,8 @@ Namespace는 namespaces Application이 소유하므로 세 Application 모두
 
 - Alloy DaemonSet은 모든 NoSchedule taint를 허용해 control plane, prod, dev 노드에 배치된다.
   각 Pod는 자기 노드의 `/var/log/pods`만 읽고 `namespace`, `pod`, `container`, `app`, `node`
-  label을 붙여 `platform-loki.monitoring:3100`으로 전송한다.
+  label을 붙여 `platform-loki.monitoring:3100`으로 전송한다. static Pod는 로그 폴더 이름이 API의 uid가
+  아니라 `kubernetes.io/config.hash` annotation 값이라 경로를 따로 만든다.
 - Loki는 SingleBinary 1개 Pod가 prod Worker의 `local-path` 30Gi PVC에 저장하며 보존 기간은
   14일이다. PVC는 Application 삭제나 replica 조정에도 유지한다. memcached cache, gateway,
   canary는 사용하지 않는다.

@@ -277,7 +277,8 @@ flowchart LR
   노드마다 Alloy가 있으므로 같은 로그를 중복 수집하지 않고, API server 부하도 노드 단위로 나뉜다.
 - Pod metadata로 `namespace`, `pod`, `container`, `app`, `node` label을 붙이고, Pod UID와 container
   이름으로 `/var/log/pods` 아래 로그 파일 경로를 만든다. host의 `/var/log`를 읽기 위해 chart의
-  `mounts.varlog`를 켰다.
+  `mounts.varlog`를 켰다. static Pod(kube-apiserver, nginx-proxy 등)의 폴더 이름에는 API의 UID 대신
+  config hash가 들어가므로 `kubernetes.io/config.hash` annotation으로 경로를 만든다.
 - `stage.cri`가 containerd 로그 형식(`timestamp stream flag message`)을 풀어 원래 로그 줄과 timestamp를
   복원한다.
 - label은 Pod metadata만 쓴다. 로그 level처럼 값의 종류가 적은 것만 label로 추가할 수 있고, request

@@ -52,6 +52,15 @@ alloy:
           target_label  = "__path__"
           replacement   = "/var/log/pods/*$1/*.log"
         }
+
+        // static Pod(kube-apiserver, nginx-proxy 등)의 로그 폴더는 API의 uid가 아니라 config hash를 쓴다.
+        rule {
+          source_labels = ["__meta_kubernetes_pod_annotation_kubernetes_io_config_hash", "__meta_kubernetes_pod_container_name"]
+          separator     = "/"
+          regex         = "(.+)/(.+)"
+          target_label  = "__path__"
+          replacement   = "/var/log/pods/*$1/$2/*.log"
+        }
       }
 
       local.file_match "pod_logs" {
