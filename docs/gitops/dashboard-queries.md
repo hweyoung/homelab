@@ -178,34 +178,32 @@
 | OpenBao | Seal 상태 | stat | prometheus | `(max(vault_core_unsealed) and on() (max(up{namespace="openbao"}) == 1)) or on() (max(up{namespace="openbao"}) * 0)` |
 | OpenBao | Active 노드 | stat | prometheus | `max(vault_core_active)` |
 | OpenBao | 활성 lease | stat | prometheus | `sum(vault_expire_num_leases)` |
-| OpenBao | 요청 p99 | stat | prometheus | `max(vault_core_handle_request{quantile="0.99"})` |
+| OpenBao | 요청 평균 지연 | stat | prometheus | `sum(increase(vault_core_handle_request_sum[5m])) / (sum(increase(vault_core_handle_request_count[5m])) > 0)` |
 | OpenBao | 로그인 / 분 | stat | prometheus | `sum(rate(vault_core_handle_login_request_count[5m])) * 60` |
-| OpenBao | 요청 처리량 | timeseries | prometheus | `sum(rate(vault_core_handle_request_count[$__rate_interval]))`<br>`sum(rate(vault_core_handle_login_request_count[$__rate_interval]))` |
-| OpenBao | 요청 지연 (quantile) | timeseries | prometheus | `max by (quantile) (vault_core_handle_request{quantile=~"0.5\|0.9\|0.99"})` |
-| OpenBao | 스토리지(barrier) 지연 p99 | timeseries | prometheus | `max(vault_barrier_get{quantile="0.99"})`<br>`max(vault_barrier_put{quantile="0.99"})` |
-| OpenBao | Go runtime 메모리 | timeseries | prometheus | `max(vault_runtime_alloc_bytes)` |
-| OpenBao | Goroutine 수 | timeseries | prometheus | `max(vault_runtime_num_goroutines)` |
-| OpenBao | OpenBao 로그 (경고 이상) | logs | loki | `` {namespace="openbao"} \|~ `(?i)(\[warn\|\[error\|permission denied\|sealed)` `` |
+| OpenBao 상세 | 요청 처리량 | timeseries | prometheus | `sum(rate(vault_core_handle_request_count[$__rate_interval]))`<br>`sum(rate(vault_core_handle_login_request_count[$__rate_interval]))` |
+| OpenBao 상세 | 요청 평균 지연 | timeseries | prometheus | `sum(increase(vault_core_handle_request_sum[$__rate_interval])) / (sum(increase(vault_core_handle_request_count[$__rate_interval])) > 0)`<br>`sum(increase(vault_core_handle_login_request_sum[$__rate_interval])) / (sum(increase(vault_core_handle_login_request_count[$__rate_interval])) > 0)` |
+| OpenBao 상세 | 스토리지(barrier) 평균 지연 | timeseries | prometheus | `sum(increase(vault_barrier_get_sum[$__rate_interval])) / (sum(increase(vault_barrier_get_count[$__rate_interval])) > 0)`<br>`sum(increase(vault_barrier_put_sum[$__rate_interval])) / (sum(increase(vault_barrier_put_count[$__rate_interval])) > 0)` |
+| OpenBao 상세 | OpenBao 로그 (경고 이상) | logs | loki | `` {namespace="openbao"} \|~ `(?i)(\[warn\|\[error\|permission denied\|sealed)` `` |
 | Garage (S3) | 수집 | stat | prometheus | `max(up{namespace="garage"})` |
 | Garage (S3) | 클러스터 정상 | stat | prometheus | `min(cluster_healthy)` |
 | Garage (S3) | 요청 처리 가능 | stat | prometheus | `min(cluster_available)` |
 | Garage (S3) | 오류 블록 | stat | prometheus | `max(block_resync_errored_blocks)` |
 | Garage (S3) | data 디스크 | stat | prometheus | `max((1 - garage_local_disk_avail{volume="data"} / garage_local_disk_total{volume="data"}) * 100)` |
 | Garage (S3) | metadata 디스크 | stat | prometheus | `max((1 - garage_local_disk_avail{volume="metadata"} / garage_local_disk_total{volume="metadata"}) * 100)` |
-| Garage (S3) | S3 요청 (endpoint별) | timeseries | prometheus | `sum by (api_endpoint) (rate(api_s3_request_counter[$__rate_interval]))` |
-| Garage (S3) | S3 오류 (endpoint · 상태) | timeseries | prometheus | `sum by (api_endpoint, status_code) (rate(api_s3_error_counter[$__rate_interval]))` |
-| Garage (S3) | S3 지연 p95 (endpoint별) | timeseries | prometheus | `histogram_quantile(0.95, sum by (le, api_endpoint) (rate(api_s3_request_duration_bucket[$__rate_interval])))` |
-| Garage (S3) | 공개 이미지(web endpoint) 요청 | timeseries | prometheus | `sum(rate(web_request_counter[$__rate_interval]))`<br>`sum by (status_code) (rate(web_error_counter[$__rate_interval]))` |
-| Garage (S3) | 블록 읽기/쓰기 | timeseries | prometheus | `sum(rate(block_bytes_read[$__rate_interval]))`<br>`sum(rate(block_bytes_written[$__rate_interval]))` |
-| Garage (S3) | Resync 큐 | timeseries | prometheus | `max(block_resync_queue_length)`<br>`max(block_resync_errored_blocks)` |
-| Garage (S3) | Garage 로그 (경고 이상) | logs | loki | `` {namespace="garage", container="garage"} \|~ `(?i)( WARN \| ERROR \|error)` `` |
+| Garage 상세 | S3 요청 (endpoint별) | timeseries | prometheus | `sum by (api_endpoint) (rate(api_s3_request_counter[$__rate_interval]))` |
+| Garage 상세 | S3 오류 (endpoint · 상태) | timeseries | prometheus | `sum by (api_endpoint, status_code) (rate(api_s3_error_counter[$__rate_interval]))` |
+| Garage 상세 | S3 지연 p95 (endpoint별) | timeseries | prometheus | `histogram_quantile(0.95, sum by (le, api_endpoint) (rate(api_s3_request_duration_bucket[$__rate_interval])))` |
+| Garage 상세 | 공개 이미지(web endpoint) 요청 | timeseries | prometheus | `sum(rate(web_request_counter[$__rate_interval]))`<br>`sum by (status_code) (rate(web_error_counter[$__rate_interval]))` |
+| Garage 상세 | 블록 읽기/쓰기 | timeseries | prometheus | `sum(rate(block_bytes_read[$__rate_interval]))`<br>`sum(rate(block_bytes_written[$__rate_interval]))` |
+| Garage 상세 | Resync 큐 | timeseries | prometheus | `max(block_resync_queue_length)`<br>`max(block_resync_errored_blocks)` |
+| Garage 상세 | Garage 로그 (경고 이상) | logs | loki | `` {namespace="garage", container="garage"} \|~ `(?i)( WARN \| ERROR \|error)` `` |
 | PostgreSQL (CloudNativePG) | 인스턴스 | stat | prometheus | `min by (namespace) (cnpg_collector_up{namespace=~"$pg_namespace"})` |
 | PostgreSQL (CloudNativePG) | 커넥션 사용률 | stat | prometheus | `max by (namespace) (sum by (namespace, pod) (cnpg_backends_total{namespace=~"$pg_namespace"}) / on(namespace, pod) max by (namespace, pod) (cnpg_pg_settings_setting{name="max_connections",namespace=~"$pg_namespace"})) * 100` |
-| PostgreSQL (CloudNativePG) | DB 크기 | stat | prometheus | `sum by (namespace) (cnpg_pg_database_size_bytes{namespace=~"$pg_namespace"})` |
+| PostgreSQL (CloudNativePG) | DB 크기 | stat | prometheus | `sum by (namespace) (max by (namespace, datname) (cnpg_pg_database_size_bytes{namespace=~"$pg_namespace"}))` |
 | PostgreSQL (CloudNativePG) | Deadlock (1h) | stat | prometheus | `round(sum(increase(cnpg_pg_stat_database_deadlocks{namespace=~"$pg_namespace"}[1h]))) or vector(0)` |
 | PostgreSQL (CloudNativePG) | 커넥션 (상태별) | timeseries | prometheus | `sum by (namespace, state) (cnpg_backends_total{namespace=~"$pg_namespace"})` |
 | PostgreSQL (CloudNativePG) | 트랜잭션 / 초 (DB별) | timeseries | prometheus | `sum by (namespace, datname) (rate(cnpg_pg_stat_database_xact_commit{datname!~"template.*\|postgres",namespace=~"$pg_namespace"}[$__rate_interval]))`<br>`sum by (namespace, datname) (rate(cnpg_pg_stat_database_xact_rollback{datname!~"template.*\|postgres",namespace=~"$pg_namespace"}[$__rate_interval]))` |
-| PostgreSQL (CloudNativePG) | DB 크기 (DB별) | timeseries | prometheus | `cnpg_pg_database_size_bytes{datname!~"template.*",namespace=~"$pg_namespace"}` |
+| PostgreSQL (CloudNativePG) | DB 크기 (DB별) | timeseries | prometheus | `max by (namespace, datname) (cnpg_pg_database_size_bytes{datname!~"template.*",namespace=~"$pg_namespace"})` |
 | External Secrets | Ready ExternalSecret | stat | prometheus | `count(externalsecret_status_condition{condition="Ready",status="True"} == 1) or vector(0)` |
 | External Secrets | 동기화 실패 | stat | prometheus | `count(externalsecret_status_condition{condition="Ready",status="False"} == 1) or vector(0)` |
 | External Secrets | 동기화 실패 ExternalSecret | table | prometheus | `externalsecret_status_condition{condition="Ready",status="False"} == 1` |

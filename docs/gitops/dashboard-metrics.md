@@ -112,16 +112,16 @@ CI가 쿼리 목록이 최신인지 검사하고, 이 문서를 고치지 않으
 | --- | --- | --- | --- | --- |
 | OpenBao | 수집 / Seal 상태 / Active 노드 | OpenBao | `openbao` | `up{namespace="openbao"}`, `vault_core_unsealed`, `vault_core_active` |
 | OpenBao | 활성 lease / 로그인 수 (분당) | OpenBao | 전체 | `vault_expire_num_leases`, `rate(vault_core_handle_login_request_count[5m]) * 60` |
-| OpenBao | 요청 처리량 / 요청 지연 (quantile) | OpenBao | p50, p90, p99 | `vault_core_handle_request_count`, `vault_core_handle_request{quantile=~"0.5\|0.9\|0.99"}` |
-| OpenBao | 스토리지(barrier) 지연 p99 | OpenBao | 전체 | `vault_barrier_get{quantile="0.99"}`, `vault_barrier_put{quantile="0.99"}` |
-| OpenBao | Go runtime 메모리 / Goroutine 수 | OpenBao | 전체 | `vault_runtime_alloc_bytes`, `vault_runtime_num_goroutines` |
-| OpenBao | 로그 (경고 이상) | Loki | `openbao` | `{namespace="openbao"} \|~ "(?i)(\[warn\|\[error\|permission denied\|sealed)"` |
+| OpenBao | 요청 평균 지연 (stat) | OpenBao | 5분 | `increase(vault_core_handle_request_sum[5m]) / increase(vault_core_handle_request_count[5m])` |
+| OpenBao 상세 | 요청 처리량 / 요청 평균 지연 | OpenBao | 전체, 로그인 | `vault_core_handle_request_{sum,count}`, `vault_core_handle_login_request_{sum,count}` |
+| OpenBao 상세 | 스토리지(barrier) 평균 지연 | OpenBao | 전체 | `vault_barrier_{get,put}_{sum,count}` |
+| OpenBao 상세 | 로그 (경고 이상) | Loki | `openbao` | `{namespace="openbao"} \|~ "(?i)(\[warn\|\[error\|permission denied\|sealed)"` |
 | Garage | 수집 / 클러스터 정상 / 요청 처리 가능 / 오류 블록 | Garage | `garage` | `up{namespace="garage"}`, `cluster_healthy`, `cluster_available`, `block_resync_errored_blocks` |
 | Garage | data / metadata 디스크 | Garage | volume별 | `1 - garage_local_disk_avail{volume="data"} / garage_local_disk_total{volume="data"}` |
-| Garage | S3 요청 / 오류 / 지연 p95 | Garage | endpoint별 | `api_s3_request_counter`, `api_s3_error_counter`, `api_s3_request_duration_bucket` |
-| Garage | 공개 이미지(web endpoint) 요청 | Garage | 전체 | `web_request_counter`, `web_error_counter` |
-| Garage | 블록 읽기·쓰기 / Resync 큐 | Garage | 전체 | `block_bytes_{read,written}`, `block_resync_queue_length` |
-| Garage | 로그 (경고 이상) | Loki | `garage`, 컨테이너 `garage` | `{namespace="garage", container="garage"} \|~ "(?i)( WARN \| ERROR \|error)"` |
+| Garage 상세 | S3 요청 / 오류 / 지연 p95 | Garage | endpoint별 | `api_s3_request_counter`, `api_s3_error_counter`, `api_s3_request_duration_bucket` |
+| Garage 상세 | 공개 이미지(web endpoint) 요청 | Garage | 전체 | `web_request_counter`, `web_error_counter` |
+| Garage 상세 | 블록 읽기·쓰기 / Resync 큐 | Garage | 전체 | `block_bytes_{read,written}`, `block_resync_queue_length` |
+| Garage 상세 | 로그 (경고 이상) | Loki | `garage`, 컨테이너 `garage` | `{namespace="garage", container="garage"} \|~ "(?i)( WARN \| ERROR \|error)"` |
 | PostgreSQL | 인스턴스 / 커넥션 사용률 | CNPG instance | `$pg_namespace` | `cnpg_collector_up`, `cnpg_backends_total / cnpg_pg_settings_setting{name="max_connections"}` |
 | PostgreSQL | DB 크기 / Deadlock (1h) | CNPG instance | `$pg_namespace` | `cnpg_pg_database_size_bytes`, `increase(cnpg_pg_stat_database_deadlocks[1h])` |
 | PostgreSQL | 커넥션 (상태별) / 트랜잭션 / 초 | CNPG instance | `template*`, `postgres` DB 제외 | `cnpg_backends_total` (state별), `cnpg_pg_stat_database_xact_{commit,rollback}` |
