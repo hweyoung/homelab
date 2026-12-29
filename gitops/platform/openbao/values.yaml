@@ -95,7 +95,8 @@ server:
         }
 
         telemetry {
-          prometheus_retention_time = "30s"
+          # scrape 간격(30초)과 같으면 요청이 뜸할 때 counter가 수집 전에 사라진다. OpenBao 기본값을 쓴다.
+          prometheus_retention_time = "24h"
           disable_hostname = true
         }
 
