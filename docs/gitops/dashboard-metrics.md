@@ -69,15 +69,14 @@ CI가 쿼리 목록이 최신인지 검사하고, 이 문서를 고치지 않으
 | 요약 | 노드 요약 (table) | node-exporter | `$node` | CPU, 메모리, 디스크, `node_load1 / 코어 수`, `node_memory_MemTotal_bytes`, `time() - node_boot_time_seconds` |
 | CPU | CPU 사용률 / Load1 ÷ 코어 수 | node-exporter | `$node` | `rate(node_cpu_seconds_total{mode="idle"}[…])`, `node_load1 / count by (instance) (node_cpu_seconds_total{mode="idle"})` |
 | CPU | iowait / steal | node-exporter | `$node` | `rate(node_cpu_seconds_total{mode="iowait"\|"steal"}[…]) * 100` |
-| CPU | CPU 압박 (PSI) | node-exporter | `$node` | `rate(node_pressure_cpu_waiting_seconds_total[…])` |
 | 메모리 | 메모리 사용률 / 사용 가능 메모리 | node-exporter | `$node` | `node_memory_MemAvailable_bytes`, `node_memory_MemTotal_bytes` |
-| 메모리 | 메모리 압박 (PSI) / OOM Kill | node-exporter | `$node` | `rate(node_pressure_memory_waiting_seconds_total[…])`, `increase(node_vmstat_oom_kill[…])` |
+| 메모리 | OOM Kill | node-exporter | `$node` | `increase(node_vmstat_oom_kill[…])` |
 | 디스크 | 파일시스템 사용률 | node-exporter | tmpfs·overlay·squashfs 등, `/run`, kubelet·containerd 경로 제외 | `1 - node_filesystem_avail_bytes / node_filesystem_size_bytes` |
 | 디스크 | 24시간 뒤 예상 여유 공간 | node-exporter | 위와 같음, 최근 6시간 추세 | `predict_linear(node_filesystem_avail_bytes[6h], 24 * 3600)` |
 | 디스크 | 디스크 util / 처리량 / 평균 지연 | node-exporter | loop·sr·ram 장치 제외 | `node_disk_io_time_seconds_total`, `node_disk_{read,written}_bytes_total`, `node_disk_{read,write}_time_seconds_total ÷ node_disk_{reads,writes}_completed_total` |
 | 네트워크 | 수신·송신 / 오류·드롭 | node-exporter | lo, veth, cali, cni, flannel 등 가상 NIC 제외 | `node_network_{receive,transmit}_{bytes,errs,drop}_total` |
 | 네트워크 | conntrack 사용률 / TCP ESTABLISHED | node-exporter | `$node` | `node_nf_conntrack_entries / node_nf_conntrack_entries_limit`, `node_netstat_Tcp_CurrEstab` |
-| 시간 · 하드웨어 | 시간 오차 / FD 사용률 / 온도 | node-exporter | `$node` | `node_timex_offset_seconds`, `node_filefd_allocated / node_filefd_maximum`, `node_hwmon_temp_celsius` |
+| 시간 · 하드웨어 | 시간 오차 / FD 사용률 | node-exporter | `$node` | `node_timex_offset_seconds`, `node_filefd_allocated / node_filefd_maximum` |
 | 로그 | kube-system 오류 로그 | Loki | `kube-system`, `$node` | `{namespace="kube-system", node=~"$node"} \|~ "(?i)(error\|fail\|panic)"` |
 
 ## 3. 클러스터 · Kubernetes
