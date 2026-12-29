@@ -11,6 +11,6 @@ configMapGenerator:
   - config.env
 images:
 - name: ghcr.io/umc-commonplant/api-common
-  digest: sha256:4124f31b2e97df595477ae9b3cf72946fcb7520f233d092bd1e126633412ff4e
+  digest: sha256:3beb91593ca801ccf30947667c24973a35615dcd3b7dd0bece12f771c3cd0975
 patches:
 - path: patch-deployment.yaml
