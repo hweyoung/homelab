@@ -138,6 +138,7 @@ CI가 쿼리 목록이 최신인지 검사하고, 이 문서를 고치지 않으
 | Traefik | Entrypoint별 요청 / 열린 연결 / 설정 reload | Traefik | - | `traefik_entrypoint_requests_total`, `traefik_open_connections`, `traefik_config_reloads_total` |
 | Cloudflare Tunnel | HA 연결 (Pod별) / 요청·오류 / 응답 코드 | cloudflared | - | `cloudflared_tunnel_ha_connections`, `cloudflared_tunnel_total_requests`, `cloudflared_tunnel_request_errors`, `cloudflared_tunnel_response_by_code` |
 | TLS 인증서 | 인증서 (cert-manager) | cert-manager | namespace, name별 | `certmanager_certificate_expiration_timestamp_seconds - time()`, `certmanager_certificate_ready_status{condition="True"}` |
+| 로그 | Traefik access log | Loki | `traefik` | `{namespace="traefik"} \|= "RequestPath" \| json … \| line_format …` |
 | 로그 | Traefik / cloudflared 오류 로그 | Loki | `traefik`, `cloudflare-system` | `{namespace="traefik"} \|~ "(?i)(level=error\|…\| ERR )"`, `{namespace="cloudflare-system"} \|~ "(?i)( ERR \|error)"` |
 
 ## 6. 애플리케이션 / api-common-dev / api-common-prod

@@ -36,6 +36,8 @@ Namespace는 namespaces Application이 소유하므로 세 Application 모두
   각 Pod는 자기 노드의 `/var/log/pods`만 읽고 `namespace`, `pod`, `container`, `app`, `node`
   label을 붙여 `platform-loki.monitoring:3100`으로 전송한다. static Pod는 로그 폴더 이름이 API의 uid가
   아니라 `kubernetes.io/config.hash` annotation 값이라 경로를 따로 만든다.
+- Traefik access log는 JSON으로 stdout에 남는다. query string에는 OIDC code 같은 값이 들어올 수 있어
+  Alloy가 `RequestPath`에서 지운 뒤 전송한다. 노드의 원본 로그 파일에는 남는다.
 - Loki는 SingleBinary 1개 Pod가 prod Worker의 `local-path` 30Gi PVC에 저장하며 보존 기간은
   14일이다. PVC는 Application 삭제나 replica 조정에도 유지한다. memcached cache, gateway,
   canary는 사용하지 않는다.

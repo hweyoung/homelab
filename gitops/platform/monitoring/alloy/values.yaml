@@ -76,6 +76,16 @@ alloy:
       loki.process "pod_logs" {
         stage.cri {}
 
+        // Traefik access log의 RequestPath에서 query string을 지운다. OIDC code 같은 값이 Loki에 남지 않게 한다.
+        stage.match {
+          selector = "{namespace=\"traefik\"}"
+
+          stage.replace {
+            expression = "\"RequestPath\":\"[^\"?]*(\\?(?:[^\"\\\\]|\\\\.)*)\""
+            replace    = ""
+          }
+        }
+
         forward_to = [loki.write.default.receiver]
       }
 

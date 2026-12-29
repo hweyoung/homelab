@@ -1526,6 +1526,45 @@
       "panels": [
         {
           "type": "logs",
+          "title": "Traefik access log",
+          "description": "상태 코드, 메서드, 주소, 접속 IP, 처리 시간(ms), 서비스 순서. Cloudflare Tunnel을 거치지 않은 요청은 Traefik이 본 주소를 접속 IP로 표시한다.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki}"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${loki}"
+              },
+              "expr": "{namespace=\"traefik\"} |= `\"RequestPath\"` | json status=\"DownstreamStatus\", method=\"RequestMethod\", host=\"RequestHost\", path=\"RequestPath\", duration=\"Duration\", svc=\"ServiceName\", cf_ip=\"[\\\"request_Cf-Connecting-Ip\\\"]\", client=\"ClientHost\" | line_format `{{.status}} {{.method}} {{.host}}{{.path}} {{or .cf_ip .client}} {{div .duration 1000000}}ms {{.svc}}`",
+              "refId": "A",
+              "queryType": "range",
+              "editorMode": "code"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "sortOrder": "Descending",
+            "enableLogDetails": true,
+            "dedupStrategy": "none",
+            "prettifyLogMessage": false,
+            "showLabels": false,
+            "showCommonLabels": false,
+            "enableInfiniteScrolling": true
+          },
+          "gridPos": {
+            "h": 10,
+            "w": 24,
+            "x": 0,
+            "y": 47
+          },
+          "id": 24
+        },
+        {
+          "type": "logs",
           "title": "Traefik 오류 로그",
           "description": "",
           "datasource": {
@@ -1538,7 +1577,7 @@
                 "type": "loki",
                 "uid": "${loki}"
               },
-              "expr": "{namespace=\"traefik\"} |~ `(?i)(level=error|\"level\":\"error\"| ERR )`",
+              "expr": "{namespace=\"traefik\"} |~ `(?i)(level=error|\"level\":\"error\"| ERR )` != `\"RequestPath\"`",
               "refId": "A",
               "queryType": "range",
               "editorMode": "code"
@@ -1559,7 +1598,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 47
+            "y": 57
           },
           "id": 22
         },
@@ -1598,7 +1637,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 47
+            "y": 57
           },
           "id": 23
         }

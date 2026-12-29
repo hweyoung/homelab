@@ -109,7 +109,8 @@
 | Cloudflare Tunnel | Tunnel 요청 / 오류 | timeseries | prometheus | `sum(rate(cloudflared_tunnel_total_requests[$__rate_interval]))`<br>`sum(rate(cloudflared_tunnel_request_errors[$__rate_interval]))` |
 | Cloudflare Tunnel | Tunnel 응답 코드 | timeseries | prometheus | `sum by (status_code) (rate(cloudflared_tunnel_response_by_code[$__rate_interval]))` |
 | TLS 인증서 | 인증서 (cert-manager) | table | prometheus | `max by (namespace, name) (certmanager_certificate_expiration_timestamp_seconds - time())`<br>`max by (namespace, name) (certmanager_certificate_ready_status{condition="True"})` |
-| 로그 | Traefik 오류 로그 | logs | loki | `` {namespace="traefik"} \|~ `(?i)(level=error\|"level":"error"\| ERR )` `` |
+| 로그 | Traefik access log | logs | loki | `` {namespace="traefik"} \|= `"RequestPath"` \| json status="DownstreamStatus", method="RequestMethod", host="RequestHost", path="RequestPath", duration="Duration", svc="ServiceName", cf_ip="[\"request_Cf-Connecting-Ip\"]", client="ClientHost" \| line_format `{{.status}} {{.method}} {{.host}}{{.path}} {{or .cf_ip .client}} {{div .duration 1000000}}ms {{.svc}}` `` |
+| 로그 | Traefik 오류 로그 | logs | loki | `` {namespace="traefik"} \|~ `(?i)(level=error\|"level":"error"\| ERR )` != `"RequestPath"` `` |
 | 로그 | cloudflared 오류 로그 | logs | loki | `` {namespace="cloudflare-system"} \|~ `(?i)( ERR \|error)` `` |
 
 ## 02 · 클러스터 · Kubernetes

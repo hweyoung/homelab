@@ -283,6 +283,8 @@ flowchart LR
   복원한다.
 - label은 Pod metadata만 쓴다. 로그 level처럼 값의 종류가 적은 것만 label로 추가할 수 있고, request
   id처럼 값이 계속 늘어나는 것은 label로 쓰지 않는다. Loki는 label 조합마다 stream을 만들기 때문이다.
+- Traefik access log(JSON)도 같은 경로로 모은다. header는 `Cf-Connecting-Ip`와 `User-Agent`만 남기고,
+  `RequestPath`의 query string은 `loki.process`에서 지운다. Traefik 3.6에는 query string을 빼는 설정이 없다.
 - 전송 대상은 클러스터 내부 Service `platform-loki.monitoring:3100`이다.
 
 Loki는 SingleBinary 1개 Pod로 운영한다.
