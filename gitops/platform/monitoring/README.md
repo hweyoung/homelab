@@ -26,6 +26,8 @@ Namespace는 namespaces Application이 소유하므로 세 Application 모두
 - 보존 기간은 15일/18GB, 저장소는 `local-path` 20Gi PVC다. Grafana도 5Gi PVC를 쓰므로
   `Recreate` 전략으로 배포한다. Prometheus PVC는 prod Worker에, Grafana PVC는
   prod/dev taint를 모두 허용해 최초 배치된 Worker에 결합된다.
+- 대시보드와 알림이 쓰지 않는 지표는 `values.yaml`의 `metricRelabelings`에서 버린다. 목록은
+  [대시보드 지표와 수집 구성](../../../docs/gitops/dashboard-metrics.md#저장하지-않는-지표)에 있다.
 - Kubespray 기본 구성에서 etcd(host 서비스, mTLS)와 kube-proxy(127.0.0.1 bind) metrics는
   수집할 수 없으므로 비활성화했다. controller-manager와 scheduler target은 sync 후 `up`
   상태를 확인하고, bind 주소 때문에 down이면 Kubespray 변수로 조정하거나 비활성화한다.
@@ -34,7 +36,10 @@ Namespace는 namespaces Application이 소유하므로 세 Application 모두
 
 - Alloy DaemonSet은 모든 NoSchedule taint를 허용해 control plane, prod, dev 노드에 배치된다.
   각 Pod는 자기 노드의 `/var/log/pods`만 읽고 `namespace`, `pod`, `container`, `app`, `node`
-  label을 붙여 `platform-loki.monitoring:3100`으로 전송한다.
+  label을 붙여 `platform-loki.monitoring:3100`으로 전송한다. static Pod는 로그 폴더 이름이 API의 uid가
+  아니라 `kubernetes.io/config.hash` annotation 값이라 경로를 따로 만든다.
+- Traefik access log는 JSON으로 stdout에 남는다. query string에는 OIDC code 같은 값이 들어올 수 있어
+  Alloy가 `RequestPath`에서 지운 뒤 전송한다. 노드의 원본 로그 파일에는 남는다.
 - Loki는 SingleBinary 1개 Pod가 prod Worker의 `local-path` 30Gi PVC에 저장하며 보존 기간은
   14일이다. PVC는 Application 삭제나 replica 조정에도 유지한다. memcached cache, gateway,
   canary는 사용하지 않는다.
@@ -62,7 +67,7 @@ Namespace는 namespaces Application이 소유하므로 세 Application 모두
 | cert-manager | ServiceMonitor | `platform/cert-manager/values.yaml` |
 | External Secrets | ServiceMonitor | `platform/external-secrets/values.yaml` |
 | CNPG operator | PodMonitor | `platform/cloudnative-pg/values.yaml` |
-| PostgreSQL Cluster | PodMonitor `postgres` | `databases/postgres/base/podmonitor.yaml` |
+| PostgreSQL Cluster | PodMonitor `postgres-<env>` | `databases/postgres/base/podmonitor.yaml`, `overlays/<env>/patch-podmonitor.yaml` |
 | OpenBao | 내부 전용 listener `:8210` + ServiceMonitor | `platform/openbao/values.yaml` |
 | Garage | admin 포트 `:3903` + ServiceMonitor | `platform/garage/` |
 | cloudflared | PodMonitor (`:2000`) | `platform/cloudflared/podmonitor.yaml` |

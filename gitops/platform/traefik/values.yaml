@@ -49,6 +49,21 @@ ports:
       default: false
       tailnet: true
 
+# 요청별 access log를 stdout에 JSON으로 남기고 Alloy가 Loki로 보낸다.
+# RequestPath의 query string은 Alloy(monitoring/alloy)가 지운다.
+logs:
+  access:
+    enabled: true
+    format: json
+    fields:
+      headers:
+        # Authorization, Cookie 등이 남지 않도록 필요한 header만 남긴다.
+        defaultmode: drop
+        names:
+          # Cloudflare Tunnel을 거친 요청의 실제 접속 IP. ClientAddr에는 cloudflared Pod IP가 찍힌다.
+          Cf-Connecting-Ip: keep
+          User-Agent: keep
+
 # 요청 수, 지연, 상태 코드 metric을 monitoring Prometheus가 수집한다.
 metrics:
   prometheus:

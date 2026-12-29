@@ -69,15 +69,14 @@ CI가 쿼리 목록이 최신인지 검사하고, 이 문서를 고치지 않으
 | 요약 | 노드 요약 (table) | node-exporter | `$node` | CPU, 메모리, 디스크, `node_load1 / 코어 수`, `node_memory_MemTotal_bytes`, `time() - node_boot_time_seconds` |
 | CPU | CPU 사용률 / Load1 ÷ 코어 수 | node-exporter | `$node` | `rate(node_cpu_seconds_total{mode="idle"}[…])`, `node_load1 / count by (instance) (node_cpu_seconds_total{mode="idle"})` |
 | CPU | iowait / steal | node-exporter | `$node` | `rate(node_cpu_seconds_total{mode="iowait"\|"steal"}[…]) * 100` |
-| CPU | CPU 압박 (PSI) | node-exporter | `$node` | `rate(node_pressure_cpu_waiting_seconds_total[…])` |
 | 메모리 | 메모리 사용률 / 사용 가능 메모리 | node-exporter | `$node` | `node_memory_MemAvailable_bytes`, `node_memory_MemTotal_bytes` |
-| 메모리 | 메모리 압박 (PSI) / OOM Kill | node-exporter | `$node` | `rate(node_pressure_memory_waiting_seconds_total[…])`, `increase(node_vmstat_oom_kill[…])` |
+| 메모리 | OOM Kill | node-exporter | `$node` | `increase(node_vmstat_oom_kill[…])` |
 | 디스크 | 파일시스템 사용률 | node-exporter | tmpfs·overlay·squashfs 등, `/run`, kubelet·containerd 경로 제외 | `1 - node_filesystem_avail_bytes / node_filesystem_size_bytes` |
 | 디스크 | 24시간 뒤 예상 여유 공간 | node-exporter | 위와 같음, 최근 6시간 추세 | `predict_linear(node_filesystem_avail_bytes[6h], 24 * 3600)` |
 | 디스크 | 디스크 util / 처리량 / 평균 지연 | node-exporter | loop·sr·ram 장치 제외 | `node_disk_io_time_seconds_total`, `node_disk_{read,written}_bytes_total`, `node_disk_{read,write}_time_seconds_total ÷ node_disk_{reads,writes}_completed_total` |
 | 네트워크 | 수신·송신 / 오류·드롭 | node-exporter | lo, veth, cali, cni, flannel 등 가상 NIC 제외 | `node_network_{receive,transmit}_{bytes,errs,drop}_total` |
 | 네트워크 | conntrack 사용률 / TCP ESTABLISHED | node-exporter | `$node` | `node_nf_conntrack_entries / node_nf_conntrack_entries_limit`, `node_netstat_Tcp_CurrEstab` |
-| 시간 · 하드웨어 | 시간 오차 / FD 사용률 / 온도 | node-exporter | `$node` | `node_timex_offset_seconds`, `node_filefd_allocated / node_filefd_maximum`, `node_hwmon_temp_celsius` |
+| 시간 · 하드웨어 | 시간 오차 / FD 사용률 | node-exporter | `$node` | `node_timex_offset_seconds`, `node_filefd_allocated / node_filefd_maximum` |
 | 로그 | kube-system 오류 로그 | Loki | `kube-system`, `$node` | `{namespace="kube-system", node=~"$node"} \|~ "(?i)(error\|fail\|panic)"` |
 
 ## 3. 클러스터 · Kubernetes
@@ -90,7 +89,7 @@ CI가 쿼리 목록이 최신인지 검사하고, 이 문서를 고치지 않으
 | 문제 워크로드 | 비정상 Pod (table) | kube-state-metrics | `$namespace` | `sum by (namespace, pod, phase) (kube_pod_status_phase{phase=~"Pending\|Failed\|Unknown"}) > 0` |
 | 문제 워크로드 | 컨테이너 대기 사유 | kube-state-metrics | `$namespace` | `kube_pod_container_status_waiting_reason > 0` |
 | 문제 워크로드 | 최근 1시간 재시작 | kube-state-metrics | `$namespace` | `increase(kube_pod_container_status_restarts_total[1h]) > 0` |
-| 문제 워크로드 | 마지막 비정상 종료 사유 | kube-state-metrics | `$namespace` | `kube_pod_container_status_last_terminated_reason{reason!="Completed"} == 1` |
+| 문제 워크로드 | 마지막 종료 사유 (최근 7일) | kube-state-metrics | `$namespace`, 7일 | `kube_pod_container_status_last_terminated_{reason,timestamp,exitcode}` |
 | 문제 워크로드 | Replica 부족 Deployment / StatefulSet | kube-state-metrics | `$namespace` | `kube_deployment_spec_replicas - kube_deployment_status_replicas_available > 0`, StatefulSet도 같은 방식 |
 | 리소스 사용량 | Namespace별 CPU / 메모리 (working set) | cAdvisor(kubelet) | `$namespace`, `container!=""` | `rate(container_cpu_usage_seconds_total[…])`, `container_memory_working_set_bytes` |
 | 리소스 사용량 | 노드별 CPU / 메모리 requests 할당률 | kube-state-metrics | Pending·Running Pod | `kube_pod_container_resource_requests / kube_node_status_allocatable` |
@@ -99,12 +98,12 @@ CI가 쿼리 목록이 최신인지 검사하고, 이 문서를 고치지 않으
 | 스토리지 | PVC 목록 (요청 용량) | kube-state-metrics | `$namespace` | `kube_persistentvolumeclaim_resource_requests_storage_bytes` + `kube_persistentvolumeclaim_info` |
 | 스토리지 | PVC가 저장되는 노드 루트 디스크 | node-exporter | `k8s-worker.*`, `/` | 루트 디스크 사용률 |
 | 컨트롤 플레인 | 컨트롤 플레인 수집 상태 | 각 컴포넌트 | apiserver, scheduler, controller-manager, coredns, kubelet, kube-state-metrics | `min by (job) (up{job=~"…"})` |
-| 컨트롤 플레인 | API server 요청 / 지연 p99 | kube-apiserver | WATCH·CONNECT 제외 | `apiserver_request_total`, `histogram_quantile(0.99, … apiserver_request_duration_seconds_bucket …)` |
+| 컨트롤 플레인 | API server 요청 / 지연 p99 | kube-apiserver | WATCH·CONNECT 제외 | `apiserver_request_total`, `histogram_quantile(0.99, … apiserver_request_sli_duration_seconds_bucket …)` |
 | 컨트롤 플레인 | CoreDNS 응답 (rcode별) | CoreDNS | 전체 | `coredns_dns_responses_total` |
 | 모니터링 스택 | 수집 실패 Target / 시계열 수 / 블록 크기 / 수집 샘플 | Prometheus | 전체 | `up == 0`, `prometheus_tsdb_head_series`, `prometheus_tsdb_storage_blocks_bytes`, `prometheus_tsdb_head_samples_appended_total` |
 | 모니터링 스택 | Alertmanager 전송 실패 (1h) | Alertmanager | 전체 | `increase(alertmanager_notifications_failed_total[1h])` |
 | 모니터링 스택 | Loki 수신량 / Alloy → Loki 전송·드롭 | Loki, Alloy | 전체 | `loki_distributor_bytes_received_total`, `loki_write_{sent,dropped}_entries_total` |
-| 로그 | Namespace별 오류 로그 수 / 오류 로그 | Loki | `$namespace` | `count_over_time({namespace=~"$namespace"} \|~ "(?i)(error\|exception\|fatal\|panic)" [$__interval])` |
+| 로그 | Namespace별 오류 로그 수 / 오류 로그 | Loki | `$namespace`, info·debug 제외 | `count_over_time({namespace=~"$namespace"} \|~ "(?i)(error\|exception\|fatal\|panic)" !~ "(?i)level…(info\|debug)" [$__interval])` |
 
 ## 4. 클러스터 · 플랫폼 서비스
 
@@ -112,16 +111,16 @@ CI가 쿼리 목록이 최신인지 검사하고, 이 문서를 고치지 않으
 | --- | --- | --- | --- | --- |
 | OpenBao | 수집 / Seal 상태 / Active 노드 | OpenBao | `openbao` | `up{namespace="openbao"}`, `vault_core_unsealed`, `vault_core_active` |
 | OpenBao | 활성 lease / 로그인 수 (분당) | OpenBao | 전체 | `vault_expire_num_leases`, `rate(vault_core_handle_login_request_count[5m]) * 60` |
-| OpenBao | 요청 처리량 / 요청 지연 (quantile) | OpenBao | p50, p90, p99 | `vault_core_handle_request_count`, `vault_core_handle_request{quantile=~"0.5\|0.9\|0.99"}` |
-| OpenBao | 스토리지(barrier) 지연 p99 | OpenBao | 전체 | `vault_barrier_get{quantile="0.99"}`, `vault_barrier_put{quantile="0.99"}` |
-| OpenBao | Go runtime 메모리 / Goroutine 수 | OpenBao | 전체 | `vault_runtime_alloc_bytes`, `vault_runtime_num_goroutines` |
-| OpenBao | 로그 (경고 이상) | Loki | `openbao` | `{namespace="openbao"} \|~ "(?i)(\[warn\|\[error\|permission denied\|sealed)"` |
+| OpenBao | 요청 평균 지연 (stat) | OpenBao | 5분 | `increase(vault_core_handle_request_sum[5m]) / increase(vault_core_handle_request_count[5m])` |
+| OpenBao 상세 | 요청 처리량 / 요청 평균 지연 | OpenBao | 전체, 로그인 | `vault_core_handle_request_{sum,count}`, `vault_core_handle_login_request_{sum,count}` |
+| OpenBao 상세 | 스토리지(barrier) 평균 지연 | OpenBao | 전체 | `vault_barrier_{get,put}_{sum,count}` |
+| OpenBao 상세 | 로그 (경고 이상) | Loki | `openbao` | `{namespace="openbao"} \|~ "(?i)(\[warn\|\[error\|permission denied\|sealed)"` |
 | Garage | 수집 / 클러스터 정상 / 요청 처리 가능 / 오류 블록 | Garage | `garage` | `up{namespace="garage"}`, `cluster_healthy`, `cluster_available`, `block_resync_errored_blocks` |
 | Garage | data / metadata 디스크 | Garage | volume별 | `1 - garage_local_disk_avail{volume="data"} / garage_local_disk_total{volume="data"}` |
-| Garage | S3 요청 / 오류 / 지연 p95 | Garage | endpoint별 | `api_s3_request_counter`, `api_s3_error_counter`, `api_s3_request_duration_bucket` |
-| Garage | 공개 이미지(web endpoint) 요청 | Garage | 전체 | `web_request_counter`, `web_error_counter` |
-| Garage | 블록 읽기·쓰기 / Resync 큐 | Garage | 전체 | `block_bytes_{read,written}`, `block_resync_queue_length` |
-| Garage | 로그 (경고 이상) | Loki | `garage`, 컨테이너 `garage` | `{namespace="garage", container="garage"} \|~ "(?i)( WARN \| ERROR \|error)"` |
+| Garage 상세 | S3 요청 / 오류 / 지연 p95 | Garage | endpoint별 | `api_s3_request_counter`, `api_s3_error_counter`, `api_s3_request_duration_bucket` |
+| Garage 상세 | 공개 이미지(web endpoint) 요청 | Garage | 전체 | `web_request_counter`, `web_error_counter` |
+| Garage 상세 | 블록 읽기·쓰기 / Resync 큐 | Garage | 전체 | `block_bytes_{read,written}`, `block_resync_queue_length` |
+| Garage 상세 | 로그 (경고 이상) | Loki | `garage`, 컨테이너 `garage` | `{namespace="garage", container="garage"} \|~ "(?i)( WARN \| ERROR \|error)"` |
 | PostgreSQL | 인스턴스 / 커넥션 사용률 | CNPG instance | `$pg_namespace` | `cnpg_collector_up`, `cnpg_backends_total / cnpg_pg_settings_setting{name="max_connections"}` |
 | PostgreSQL | DB 크기 / Deadlock (1h) | CNPG instance | `$pg_namespace` | `cnpg_pg_database_size_bytes`, `increase(cnpg_pg_stat_database_deadlocks[1h])` |
 | PostgreSQL | 커넥션 (상태별) / 트랜잭션 / 초 | CNPG instance | `template*`, `postgres` DB 제외 | `cnpg_backends_total` (state별), `cnpg_pg_stat_database_xact_{commit,rollback}` |
@@ -138,12 +137,12 @@ CI가 쿼리 목록이 최신인지 검사하고, 이 문서를 고치지 않으
 | Traefik | Entrypoint별 요청 / 열린 연결 / 설정 reload | Traefik | - | `traefik_entrypoint_requests_total`, `traefik_open_connections`, `traefik_config_reloads_total` |
 | Cloudflare Tunnel | HA 연결 (Pod별) / 요청·오류 / 응답 코드 | cloudflared | - | `cloudflared_tunnel_ha_connections`, `cloudflared_tunnel_total_requests`, `cloudflared_tunnel_request_errors`, `cloudflared_tunnel_response_by_code` |
 | TLS 인증서 | 인증서 (cert-manager) | cert-manager | namespace, name별 | `certmanager_certificate_expiration_timestamp_seconds - time()`, `certmanager_certificate_ready_status{condition="True"}` |
+| 로그 | Traefik access log | Loki | `traefik` | `{namespace="traefik"} \|= "RequestPath" \| json … \| line_format …` |
 | 로그 | Traefik / cloudflared 오류 로그 | Loki | `traefik`, `cloudflare-system` | `{namespace="traefik"} \|~ "(?i)(level=error\|…\| ERR )"`, `{namespace="cloudflare-system"} \|~ "(?i)( ERR \|error)"` |
 
 ## 6. 애플리케이션 / api-common-dev / api-common-prod
 
-세 대시보드는 패널 구성이 같다. api-common 두 대시보드는 `$namespace`가 상수로 고정되어 있고,
-"Jira 내부 이벤트" 패널은 애플리케이션 대시보드에만 있다. `$service`는 Traefik `service` label 중
+세 대시보드는 패널 구성이 같다. api-common 두 대시보드는 `$namespace`가 상수로 고정되어 있다. `$service`는 Traefik `service` label 중
 namespace 이름을 포함한 값이다(Gateway provider의 service 이름이 `<namespace>-<service>-<port>` 형태).
 
 | 행 | 패널 | 대상 리소스 | 범위 | 쿼리 |
@@ -157,7 +156,6 @@ namespace 이름을 포함한 값이다(Gateway provider의 service 이름이 `<
 | 런타임 | JVM heap / GC에 쓴 시간 / JVM 스레드 | 앱 `/metrics` (Micrometer 또는 JMX exporter) | `$pod` | `jvm_memory_used_bytes\|jvm_memory_bytes_used{area="heap"}`, `jvm_gc_pause_seconds_sum\|jvm_gc_collection_seconds_sum`, `jvm_threads_live_threads\|jvm_threads_current` |
 | 런타임 | HTTP 요청 (상태별) / 평균 응답 시간 Top 10 URI | Spring Actuator | `/actuator.*` 제외 | `http_server_requests_seconds_{count,sum}` |
 | 런타임 | DB 커넥션 풀 / Tomcat 스레드 | HikariCP·DBCP, Tomcat | `$pod` | `hikaricp_connections_(active\|max\|pending)`, `basicdatasource_*`, `tomcat_threads_*`, `catalina_threadpool_*` |
-| 런타임 | Jira 내부 이벤트 Top 10 (애플리케이션 대시보드만) | Jira | `$pod` | `com_atlassian_jira_metrics_Count` |
 | 로그 | 로그 레벨별 건수 / 로그 | Loki | `$namespace`, `$pod` | `count_over_time({…} \|~ "(?i)\b(error\|fatal)\b" [$__interval])`, `\|~ "(?i)\bwarn(ing)?\b"`, `\|~ "(?i)$search"` |
 
 런타임 행은 앱이 지표를 노출해야 채워진다. 현재 api-common은 수집 대상이 아니어서 이 행이
@@ -198,7 +196,7 @@ Prometheus는 `*SelectorNilUsesHelmValues: false`로 release label과 관계없�
 | cert-manager | ServiceMonitor | cert-manager chart | controller Service | `:9402` `/metrics` | `honorLabels: true`로 Certificate의 `namespace` 보존 | `platform/cert-manager/values.yaml` (`prometheus.servicemonitor`) |
 | External Secrets | ServiceMonitor | ESO chart | controller Service | `metrics` `/metrics` | `honorLabels: true`. CRD가 없으면 chart가 렌더를 건너뜀 | `platform/external-secrets/values.yaml` (`serviceMonitor`) |
 | CNPG operator | PodMonitor | CNPG chart | operator Pod | `metrics` | `monitoring.podMonitorEnabled: true` | `platform/cloudnative-pg/values.yaml` |
-| PostgreSQL instance | PodMonitor `postgres` | 직접 선언 | `cnpg.io/cluster: postgres` | `metrics`(`:9187`) | Cluster의 `enablePodMonitor`는 deprecated라 직접 선언 | `databases/postgres/base/podmonitor.yaml` |
+| PostgreSQL instance | PodMonitor `postgres-dev`, `postgres-prod` | 직접 선언 | `cnpg.io/cluster: postgres-<env>` | `metrics`(`:9187`) | Cluster의 `enablePodMonitor`는 deprecated라 직접 선언 | `databases/postgres/base/podmonitor.yaml`, 대상 이름은 `overlays/<env>/patch-podmonitor.yaml` |
 | OpenBao | ServiceMonitor | OpenBao chart | `platform-openbao-active` Service | 별도 listener `:8210` `/v1/sys/metrics` | `unauthenticated_metrics_access`는 8210 listener에만. sealed면 target이 사라짐 | `platform/openbao/values.yaml` (`serverTelemetry.serviceMonitor`, `server.extraPorts`, listener 설정) |
 | Garage | ServiceMonitor `garage` | 직접 선언 | `app.kubernetes.io/name: garage`, `instance: platform-garage` Service | `admin`(`:3903`) `/metrics` | `metrics_token` 없이 내부 Service에서만 노출. web-proxy Pod는 `component` label로 제외 | `platform/garage/servicemonitor.yaml` |
 | cloudflared | PodMonitor `cloudflared` | 직접 선언 | `app.kubernetes.io/name: cloudflared` | `metrics`(`:2000`) `/metrics` | `--metrics 0.0.0.0:2000`, Service 없음 | `platform/cloudflared/podmonitor.yaml` |
@@ -208,6 +206,22 @@ Prometheus는 `*SelectorNilUsesHelmValues: false`로 release label과 관계없�
 `honorLabels: true`는 exporter가 내보낸 label이 target label(`namespace`, `service`, `job` 등)과 겹칠 때
 exporter 값을 유지한다. 기본 동작에서는 target 값이 이기고 원래 값은 `exported_<label>`로 밀려나,
 대시보드와 알림의 `namespace`, `service` 기준 집계가 어긋난다.
+
+### 저장하지 않는 지표
+
+대시보드(chart 기본 포함)와 알림 rule이 쓰지 않으면서 시계열이 많은 지표는 `platform/monitoring/values.yaml`의
+`metricRelabelings`에서 버린다. 2026-12 기준 전체 약 10만 개 중 약 3만 7천 개다. 새 패널에서 아래 지표를 쓰려면
+해당 항목을 먼저 지운다.
+
+| 대상 | 버리는 지표 |
+| --- | --- |
+| apiserver | `apiserver_request_duration_seconds`(대신 `apiserver_request_sli_duration_seconds`), `apiserver_request_body_size_bytes`, `apiserver_response_sizes`, `apiserver_watch_*`(list 지연, cache 대기, event 크기), `apiserver_admission_controller_admission_duration_seconds`, `etcd_request_duration_seconds` |
+| apiserver, controller-manager, scheduler | `workqueue_work_duration_seconds`, `kubernetes_feature_enabled` (kubelet은 뒤의 것만) |
+| scheduler | `scheduler_plugin_execution_duration_seconds` |
+| kubelet | `prober_probe_duration_seconds` |
+| node-exporter | `node_ipvs_backend_*` |
+| Grafana | `grafana_apiserver_request_*duration_seconds`, `grafana_http_response_size_bytes`, `grafana_feature_toggles_info` |
+| kube-state-metrics | `kube_pod_tolerations` (`metricDenylist`) |
 
 ### 애플리케이션
 

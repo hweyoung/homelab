@@ -79,6 +79,52 @@ kubeEtcd:
 kubeProxy:
   enabled: false
 
+# 대시보드(chart 기본 포함)와 알림 rule이 쓰지 않으면서 시계열이 많은 지표는 저장하지 않는다.
+# 값을 지정하면 chart 기본 목록을 대체하므로 le bucket을 줄이는 기본 rule은 그대로 옮겨 둔다.
+kubeApiServer:
+  serviceMonitor:
+    metricRelabelings:
+      # chart 기본 rule
+      - action: drop
+        sourceLabels: [__name__, le]
+        regex: (etcd_request|apiserver_request_slo|apiserver_request_sli|apiserver_request)_duration_seconds_bucket;(0\.15|0\.2|0\.3|0\.35|0\.4|0\.45|0\.6|0\.7|0\.8|0\.9|1\.25|1\.5|1\.75|2|3|3\.5|4|4\.5|6|7|8|9|15|20|40|45|50)(\.0)?
+      # 지연은 알림 rule과 같은 apiserver_request_sli_duration_seconds로 본다.
+      - action: drop
+        sourceLabels: [__name__]
+        regex: (apiserver_request_duration_seconds|apiserver_request_body_size_bytes|apiserver_response_sizes|apiserver_watch_list_duration_seconds|apiserver_watch_cache_read_wait_seconds|apiserver_watch_events_sizes|apiserver_admission_controller_admission_duration_seconds|etcd_request_duration_seconds|workqueue_work_duration_seconds)_(bucket|sum|count)
+      - action: drop
+        sourceLabels: [__name__]
+        regex: kubernetes_feature_enabled
+
+kubeControllerManager:
+  serviceMonitor:
+    metricRelabelings:
+      - action: drop
+        sourceLabels: [__name__]
+        regex: workqueue_work_duration_seconds_(bucket|sum|count)|kubernetes_feature_enabled
+
+kubeScheduler:
+  serviceMonitor:
+    metricRelabelings:
+      - action: drop
+        sourceLabels: [__name__]
+        regex: (scheduler_plugin_execution|workqueue_work)_duration_seconds_(bucket|sum|count)|kubernetes_feature_enabled
+
+kubelet:
+  serviceMonitor:
+    metricRelabelings:
+      # chart 기본 rule
+      - action: drop
+        sourceLabels: [__name__, le]
+        regex: (csi_operations|storage_operation_duration)_seconds_bucket;(0.25|2.5|15|25|120|600)(\.0)?
+      - action: drop
+        sourceLabels: [__name__]
+        regex: kubernetes_feature_enabled
+    probesMetricRelabelings:
+      - action: drop
+        sourceLabels: [__name__]
+        regex: prober_probe_duration_seconds_(bucket|sum|count)
+
 defaultRules:
   rules:
     etcd: false
@@ -213,6 +259,13 @@ grafana:
       access: proxy
       url: http://platform-loki.monitoring:3100
 
+  # Grafana 내부 API 지표는 쓰지 않으므로 저장하지 않는다.
+  serviceMonitor:
+    metricRelabelings:
+      - action: drop
+        sourceLabels: [__name__]
+        regex: (grafana_apiserver_request_.*duration_seconds|grafana_http_response_size_bytes)_(bucket|sum|count)|grafana_feature_toggles_info
+
   # prod/dev Worker taint를 모두 허용한다. 최초 배치 후에는 local-path PV가 Pod를 해당 노드에 고정한다.
   tolerations:
     - key: homelab.okbear.dev/environment
@@ -221,12 +274,15 @@ grafana:
   resources:
     requests:
       cpu: 50m
-      memory: 256Mi
+      memory: 512Mi
+    # 512Mi에서는 대시보드를 여는 중에 OOMKilled로 재시작해 세션이 끊겼다.
     limits:
       cpu: 500m
-      memory: 512Mi
+      memory: 1Gi
 
 kube-state-metrics:
+  metricDenylist:
+    - kube_pod_tolerations
   nodeSelector:
     homelab.okbear.dev/environment: prod
   tolerations:
@@ -245,6 +301,13 @@ kube-state-metrics:
 # node-exporter는 DaemonSet이다. chart 기본 toleration(NoSchedule Exists)으로
 # control plane, prod, dev 노드 모두에 배치된다.
 prometheus-node-exporter:
+  prometheus:
+    monitor:
+      # Service별 합계 대신 backend마다 생기는 IPVS 지표는 쓰지 않는다.
+      metricRelabelings:
+        - action: drop
+          sourceLabels: [__name__]
+          regex: node_ipvs_backend_.*
   resources:
     requests:
       cpu: 10m

@@ -200,7 +200,7 @@ Prometheus는 chart release label이 없는 ServiceMonitor, PodMonitor, Promethe
 | cert-manager | ServiceMonitor (`honorLabels`) | `platform/cert-manager/values.yaml` | 인증서 만료·Ready 상태 |
 | External Secrets | ServiceMonitor (`honorLabels`) | `platform/external-secrets/values.yaml` | ExternalSecret 동기화 상태 |
 | CNPG operator | PodMonitor | `platform/cloudnative-pg/values.yaml` | operator 상태 |
-| PostgreSQL Cluster | PodMonitor `postgres` | `databases/postgres/base/podmonitor.yaml` | `metrics` 포트(9187) |
+| PostgreSQL Cluster | PodMonitor `postgres-<env>` | `databases/postgres/base/podmonitor.yaml`, `overlays/<env>/patch-podmonitor.yaml` | `metrics` 포트(9187) |
 | OpenBao | chart ServiceMonitor | `platform/openbao/values.yaml` | 내부 전용 listener `:8210` `/v1/sys/metrics` |
 | Garage | ServiceMonitor `garage` | `platform/garage/servicemonitor.yaml` | admin 포트 `:3903` `/metrics` |
 | cloudflared | PodMonitor | `platform/cloudflared/podmonitor.yaml` | Pod `:2000` `/metrics` |
@@ -277,11 +277,14 @@ flowchart LR
   노드마다 Alloy가 있으므로 같은 로그를 중복 수집하지 않고, API server 부하도 노드 단위로 나뉜다.
 - Pod metadata로 `namespace`, `pod`, `container`, `app`, `node` label을 붙이고, Pod UID와 container
   이름으로 `/var/log/pods` 아래 로그 파일 경로를 만든다. host의 `/var/log`를 읽기 위해 chart의
-  `mounts.varlog`를 켰다.
+  `mounts.varlog`를 켰다. static Pod(kube-apiserver, nginx-proxy 등)의 폴더 이름에는 API의 UID 대신
+  config hash가 들어가므로 `kubernetes.io/config.hash` annotation으로 경로를 만든다.
 - `stage.cri`가 containerd 로그 형식(`timestamp stream flag message`)을 풀어 원래 로그 줄과 timestamp를
   복원한다.
 - label은 Pod metadata만 쓴다. 로그 level처럼 값의 종류가 적은 것만 label로 추가할 수 있고, request
   id처럼 값이 계속 늘어나는 것은 label로 쓰지 않는다. Loki는 label 조합마다 stream을 만들기 때문이다.
+- Traefik access log(JSON)도 같은 경로로 모은다. header는 `Cf-Connecting-Ip`와 `User-Agent`만 남기고,
+  `RequestPath`의 query string은 `loki.process`에서 지운다. Traefik 3.6에는 query string을 빼는 설정이 없다.
 - 전송 대상은 클러스터 내부 Service `platform-loki.monitoring:3100`이다.
 
 Loki는 SingleBinary 1개 Pod로 운영한다.
@@ -393,7 +396,7 @@ rule을 만들 때의 기준은 다음과 같다.
 
 - **수집이 안 되는 것도 장애로 본다.** OpenBao ServiceMonitor는 sealed 상태에서 target이 사라지므로
   `OpenBaoSealed`는 `(max(vault_core_unsealed) == 0) or absent(vault_core_unsealed)`로 지표가 없을 때도
-  firing한다. cloudflared도 `or vector(0)`으로 Pod가 모두 사라진 경우를 잡는다.
+  firing한다. `PostgresInstanceDown`도 dev, prod 지표가 없으면 firing한다. cloudflared도 `or vector(0)`으로 Pod가 모두 사라진 경우를 잡는다.
 - **알림 하나로 원인을 좁힐 수 있게 한다.** description에 확인할 명령이나 리소스를 적고, 관련 대시보드
   링크를 `dashboard` annotation으로 붙인다.
 - **cert-manager가 스스로 고칠 시간은 기다린다.** 인증서는 만료 30일 전부터 자동 갱신되므로 14일

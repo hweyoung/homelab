@@ -52,6 +52,15 @@ alloy:
           target_label  = "__path__"
           replacement   = "/var/log/pods/*$1/*.log"
         }
+
+        // static Pod(kube-apiserver, nginx-proxy 등)의 로그 폴더는 API의 uid가 아니라 config hash를 쓴다.
+        rule {
+          source_labels = ["__meta_kubernetes_pod_annotation_kubernetes_io_config_hash", "__meta_kubernetes_pod_container_name"]
+          separator     = "/"
+          regex         = "(.+)/(.+)"
+          target_label  = "__path__"
+          replacement   = "/var/log/pods/*$1/$2/*.log"
+        }
       }
 
       local.file_match "pod_logs" {
@@ -66,6 +75,16 @@ alloy:
       // containerd CRI 로그 형식을 해석해 원본 로그 줄과 timestamp를 복원한다.
       loki.process "pod_logs" {
         stage.cri {}
+
+        // Traefik access log의 RequestPath에서 query string을 지운다. OIDC code 같은 값이 Loki에 남지 않게 한다.
+        stage.match {
+          selector = "{namespace=\"traefik\"}"
+
+          stage.replace {
+            expression = "\"RequestPath\":\"[^\"?]*(\\?(?:[^\"\\\\]|\\\\.)*)\""
+            replace    = ""
+          }
+        }
 
         forward_to = [loki.write.default.receiver]
       }
