@@ -207,6 +207,22 @@ Prometheus는 `*SelectorNilUsesHelmValues: false`로 release label과 관계없�
 exporter 값을 유지한다. 기본 동작에서는 target 값이 이기고 원래 값은 `exported_<label>`로 밀려나,
 대시보드와 알림의 `namespace`, `service` 기준 집계가 어긋난다.
 
+### 저장하지 않는 지표
+
+대시보드(chart 기본 포함)와 알림 rule이 쓰지 않으면서 시계열이 많은 지표는 `platform/monitoring/values.yaml`의
+`metricRelabelings`에서 버린다. 2026-12 기준 전체 약 10만 개 중 약 3만 7천 개다. 새 패널에서 아래 지표를 쓰려면
+해당 항목을 먼저 지운다.
+
+| 대상 | 버리는 지표 |
+| --- | --- |
+| apiserver | `apiserver_request_duration_seconds`(대신 `apiserver_request_sli_duration_seconds`), `apiserver_request_body_size_bytes`, `apiserver_response_sizes`, `apiserver_watch_*`(list 지연, cache 대기, event 크기), `apiserver_admission_controller_admission_duration_seconds`, `etcd_request_duration_seconds` |
+| apiserver, controller-manager, scheduler | `workqueue_work_duration_seconds`, `kubernetes_feature_enabled` (kubelet은 뒤의 것만) |
+| scheduler | `scheduler_plugin_execution_duration_seconds` |
+| kubelet | `prober_probe_duration_seconds` |
+| node-exporter | `node_ipvs_backend_*` |
+| Grafana | `grafana_apiserver_request_*duration_seconds`, `grafana_http_response_size_bytes`, `grafana_feature_toggles_info` |
+| kube-state-metrics | `kube_pod_tolerations` (`metricDenylist`) |
+
 ### 애플리케이션
 
 api-common(Spring Boot)은 아직 지표를 노출하지 않는다. 런타임 행을 채우려면 다음 순서로 진행한다.
