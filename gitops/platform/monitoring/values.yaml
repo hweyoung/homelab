@@ -221,10 +221,11 @@ grafana:
   resources:
     requests:
       cpu: 50m
-      memory: 256Mi
+      memory: 512Mi
+    # 512Mi에서는 대시보드를 여는 중에 OOMKilled로 재시작해 세션이 끊겼다.
     limits:
       cpu: 500m
-      memory: 512Mi
+      memory: 1Gi
 
 kube-state-metrics:
   nodeSelector:
