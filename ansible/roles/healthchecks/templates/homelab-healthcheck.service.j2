@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Homelab heartbeat to healthchecks.io
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/curl -fsS -m 10 --retry 3 -o /dev/null -K /etc/homelab-healthcheck.conf

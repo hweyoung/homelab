@@ -8,3 +8,4 @@
 - import_playbook: kubernetes/node-config.yml
 - import_playbook: platform/helm/install.yml
 - import_playbook: platform/argocd/install.yml
+- import_playbook: monitoring/healthchecks.yml

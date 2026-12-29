@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Homelab heartbeat timer
+
+[Timer]
+OnCalendar=*:0/5
+
+[Install]
+WantedBy=timers.target

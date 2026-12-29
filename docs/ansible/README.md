@@ -92,6 +92,7 @@ Makefile을 운영 API로 사용한다.
 | `make helm-upgrade-postcheck` | Helm upgrade 사후 점검 | 불필요 |
 | `make sops` | ArgoCD namespace SOPS age Secret | 필요 |
 | `make argocd` | ArgoCD 최초 설치와 root Application bootstrap | 필요 |
+| `make healthchecks` | 노드 생존 신호(healthchecks.io) timer 구성 | 필요 |
 | `make kubernetes-upgrade-precheck` | 기존 cluster upgrade 사전 점검 | 불필요 |
 | `make kubernetes-upgrade` | 승인된 Kubernetes upgrade | 불필요 |
 | `make kubernetes-upgrade-postcheck` | upgrade 사후 점검 | 불필요 |
@@ -198,6 +199,7 @@ make ssh-check
 - [Helm CLI 업그레이드](helm-upgrade.md)
 - [ArgoCD 업그레이드](argocd-upgrade.md)
 - [Bastion 일일 백업](bastion-backup.md)
+- [외부 생존 감시 (healthchecks.io)](healthchecks.md)
 - [백업 수동 실습 (명령어 -> Ansible)](bastion-backup-manual.md)
 - [문제 해결](troubleshooting.md)
 - [스크립트 책임](../../ansible/scripts/README.md)

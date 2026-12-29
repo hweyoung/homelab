@@ -4,11 +4,12 @@
         sops argocd \
         kubernetes-upgrade-precheck kubernetes-upgrade kubernetes-upgrade-postcheck \
         argocd-upgrade-precheck argocd-upgrade argocd-upgrade-reconcile \
-        argocd-upgrade-postcheck backup
+        argocd-upgrade-postcheck backup healthchecks
 
 BOOTSTRAP_PLAYBOOK := playbooks/bootstrap.yml
 UPGRADE_PLAYBOOK := playbooks/upgrade.yml
 BACKUP_PLAYBOOK := playbooks/bastion/backup.yml
+HEALTHCHECKS_PLAYBOOK := playbooks/monitoring/healthchecks.yml
 
 # 기본 타깃: 컨트롤러 준비 → 인벤토리 점검 → syntax-check → tailscale → 전체 부트스트랩
 all: prepare inventory syntax tailscale bootstrap
@@ -81,6 +82,10 @@ argocd:
 # bastion 일일 백업 구성 (Argo CD가 garage-s3-tailnet Service를 만든 뒤)
 backup:
 	./scripts/run-playbook.sh backup $(BACKUP_PLAYBOOK) -e @secrets.yml --ask-vault-pass
+
+# healthchecks.io 노드 생존 신호 (bastion, k8s 노드). Ping key가 없으면 건너뛴다.
+healthchecks: ssh-check
+	./scripts/run-playbook.sh healthchecks $(HEALTHCHECKS_PLAYBOOK) -e @secrets.yml --ask-vault-pass
 
 kubernetes-upgrade-precheck: sync-kubespray ssh-check
 	./scripts/run-playbook.sh kubernetes-upgrade-precheck $(UPGRADE_PLAYBOOK) --tags kubernetes_upgrade_precheck
